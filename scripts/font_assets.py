@@ -66,10 +66,38 @@ def font_overlay(root=ROOT, include_private=True):
     return assets
 
 
+PRIVATE_ICON_IDS = ['nintendoswitch', 'xbox']
+ICON_CREDIT = 'Console icons: Vecteezy.com'
+
+
+def icon_overlay(root=ROOT, include_private=True):
+    """Private console marks from .local/brand-icons/ (licence and trademarks forbid publishing them)."""
+    sources = (root / '.local/brand-icons').resolve()
+    assets, ids, metrics = {}, [], {}
+    if include_private:
+        for icon in PRIVATE_ICON_IDS:
+            path = (sources / (icon + '.svg')).resolve()
+            if path.is_relative_to(sources) and path.is_file():
+                box = re.search(r'viewBox="([-\d.e ]+)"', path.read_text())
+                if not box:
+                    continue
+                vw, vh = [float(v) for v in box.group(1).split()[2:4]]
+                # Marks are cropped to their ink, so the measured box is the viewBox fitted into 240 units.
+                k = 240 / max(vw, vh)
+                w, h = round(vw * k), round(vh * k)
+                metrics[icon] = {'n': 240, 'x': (240 - w) // 2, 'y': (240 - h) // 2, 'w': w, 'h': h, 'fill': 0.45}
+                ids.append(icon)
+                assets['assets/private-icons/' + icon + '.svg'] = path
+    assets['assets/private-icons.js'] = ('window.CleanFramePrivateIcons = '
+                                         + json.dumps({'ids': ids, 'credit': ICON_CREDIT if ids else '', 'metrics': metrics}) + ';\n').encode()
+    return assets
+
+
 def write_widget_archive(output, root=ROOT, include_private=True, identity=None):
     """Create an unsigned archive without reading signing or device settings."""
     app = root / 'app'
     overlay = font_overlay(root, include_private)
+    overlay.update(icon_overlay(root, include_private))
     if identity is not None:
         overlay['config.xml'] = override_identity((app / 'config.xml').read_bytes(), identity)
     with zipfile.ZipFile(output, 'w', zipfile.ZIP_DEFLATED, allowZip64=False) as package:
@@ -87,6 +115,8 @@ def write_widget_archive(output, root=ROOT, include_private=True, identity=None)
                 raise ValueError('Private material in app source: ' + name)
             if name.startswith('assets/private-fonts/'):
                 raise ValueError('Private font binaries must stay in .local/, not app/.')
+            if name.startswith('assets/private-icons/'):
+                raise ValueError('Private console icons must stay in .local/, not app/.')
             if name not in overlay and is_runtime_source(name):
                 package.write(source, name)
         for name, source in sorted(overlay.items()):

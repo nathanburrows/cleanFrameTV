@@ -31,7 +31,7 @@
   var DEFAULT_HOME = ['netflix', 'disneyplus', 'hulu', 'primevideo', 'plex', 'hdmi', 'more'];
   var DEFAULT_MORE = ['spotify', 'appletv', 'peacock', 'paramountplus', 'youtube'];
   var VIRTUAL = PRIMARY_APPS.filter(function (a) { return a.kind; }).map(function (a) { return a.id; });
-  var MARKS = PRIMARY_APPS.filter(function (a) { return a.mark; }).map(function (a) { return a.brand || a.id; }).concat(['hbomax', 'tubi', 'playstation', 'gamepad']);
+  var MARKS = PRIMARY_APPS.filter(function (a) { return a.mark; }).map(function (a) { return a.brand || a.id; }).concat(['hbomax', 'tubi', 'playstation', 'gamepad']).concat((window.CleanFramePrivateIcons || { ids: [] }).ids);
   var PRIMARY = PRIMARY_APPS.map(function (a) { return a.id; }), APPS = PRIMARY_APPS.slice(), ALPHA = [];
   var WALLS = window.CleanFrameWallpapers || [{ id: 'misty', name: 'Misty coast', tone: 'light', ut: { tr: 'mist', br: 'mist' }, frostVeil: .20 }];
   var ADAPTIVE_INK = window.CleanFrameAdaptiveInk || {};
@@ -131,8 +131,12 @@
       markProbes[id] = 'bad';
       Array.prototype.forEach.call(document.querySelectorAll('[data-mark="' + id + '"]'), function (el) { el.className += ' is-bad'; });
     };
-    im.src = ICONS + id + '.svg';
+    im.src = iconUrl(id);
   }
+  /* Private console marks live outside the public source; see scripts/font_assets.py icon_overlay. */
+  var PRIVATE_ICONS = window.CleanFramePrivateIcons || { ids: [], credit: '' };
+  if (PRIVATE_ICONS.metrics && window.FrameIconMetrics) Object.keys(PRIVATE_ICONS.metrics).forEach(function (id) { window.FrameIconMetrics[id] = PRIVATE_ICONS.metrics[id]; });
+  function iconUrl(id) { return (PRIVATE_ICONS.ids.indexOf(id) >= 0 ? ASSETS + 'private-icons/' : ICONS) + id + '.svg'; }
   /* Optical placement is identical for the CSS mask and the image fallback. */
   function markHtml(id, w, h, size) {
     var m = window.FrameIconMetrics && window.FrameIconMetrics[id], st;
@@ -143,7 +147,7 @@
     } else st = 'width:' + w + 'px;height:' + h + 'px;left:0;top:0;object-fit:contain';
     probeMark(id);
     return '<span class="mark' + (markProbes[id] === 'bad' ? ' is-bad' : '') + '" data-mark="' + id + '" style="width:' + w + 'px;height:' + h + 'px">'
-      + (maskSupport ? '<span class="mk" style="' + st + ';-webkit-mask-image:url(' + ICONS + id + '.svg);mask-image:url(' + ICONS + id + '.svg)"></span>' : '<img alt="" src="' + ICONS + id + '.svg" style="' + st + '">') + '</span>';
+      + (maskSupport ? '<span class="mk" style="' + st + ';-webkit-mask-image:url(' + iconUrl(id) + ');mask-image:url(' + iconUrl(id) + ')"></span>' : '<img alt="" src="' + iconUrl(id) + '" style="' + st + '">') + '</span>';
   }
   function appMark(a, w, h, size) {
     if (a.mark && (maskSupport || S.c.bg !== 'light')) return markHtml(a.brand || a.id, w, h, size);
@@ -361,7 +365,7 @@
       hdmiLast: cleanHdmi(s.hdmiLast)
     };
   }
-  var HDMI_BRANDS = ['appletv', 'playstation', 'gamepad'];
+  var HDMI_BRANDS = ['appletv', 'playstation', 'gamepad', 'nintendoswitch', 'xbox'];
   function cleanHdmi(v) {
     if (!v || typeof v !== 'object' || typeof v.port !== 'number' || v.port < 0 || v.port > 63 || Math.floor(v.port) !== v.port) return null;
     return { port: v.port, device: typeof v.device === 'string' ? v.device.slice(0, 40) : '', brand: HDMI_BRANDS.indexOf(v.brand) >= 0 ? v.brand : '' };
@@ -371,7 +375,7 @@
     var a = app('hdmi'), last = S.c && S.c.hdmiLast;
     if (!a) return;
     a.name = last && last.device ? last.device : 'HDMI Source';
-    a.brand = last && last.device && last.brand ? last.brand : 'hdmi';
+    a.brand = last && last.device && last.brand ? (MARKS.indexOf(last.brand) >= 0 ? last.brand : 'gamepad') : 'hdmi';
   }
   function serialise(c) {
     var out = {};
@@ -1667,7 +1671,7 @@
         + '<div class="ed-home" data-slot="home"></div><div class="ed-order-break" data-slot="break">Then scroll</div><div class="ed-other-view" data-slot="ov"><div class="ed-other" data-slot="other"></div></div><div class="ed-origin" data-slot="origin"></div>'
         + '<div class="row-cue editor-before" data-slot="otherBefore" aria-hidden="true">' + icon('up') + '</div><div class="row-cue editor-after" data-slot="otherAfter" aria-hidden="true">' + icon('down') + '</div>';
     },
-    settings: function () { return '<h2 class="s-title">Settings</h2><div class="settings-overview" data-slot="list"></div><p class="settings-overview-hint"><span class="remote-key">OK</span><span>Open selected group</span></p>'; },
+    settings: function () { return '<h2 class="s-title">Settings</h2><div class="settings-overview" data-slot="list"></div><p class="settings-overview-hint"><span class="remote-key">OK</span><span>Open selected group</span></p>' + (PRIVATE_ICONS.credit ? '<p class="settings-credit">' + esc(PRIVATE_ICONS.credit) + '</p>' : ''); },
     message: function (t) {
       var m = messageContent(t);
       return '<h2 class="msg-title">' + esc(m.title) + '</h2><p class="msg-line">' + esc(m.line) + '</p><p class="msg-note">' + esc(m.note) + '</p><div class="msg-acts" data-slot="acts"></div>';

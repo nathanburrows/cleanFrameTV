@@ -57,6 +57,8 @@ Every TV starts with the same Home, so nobody has to set it up with the remote:
 | 6 | HDMI Source | Opens a quick picker of the TV's HDMI inputs (Connected, Active or asleep) and switches to the one you choose. If the TV reports a device name (for example Apple TV, PlayStation 5 or Nintendo Switch), the picker shows it, and the tile then shows the last chosen device's name and icon. Samsung's documented API reports only port numbers, so names may not appear; to be checked on the first TV |
 | 7 | **+ More** | Opens a gallery: the Home apps on top, then a **More** bar with Spotify · Apple TV app · Peacock · Paramount+ · YouTube (only those installed on that TV). It opens scrolled to More; press Up for the Home apps |
 
+**Console icons (private).** Nintendo Switch and Xbox marks come from a Vecteezy free-licence file and are trademarks, so they live only in git-ignored `.local/brand-icons/` and are added to personal TV builds and the local preview. Public exports use a generic controller icon. When they are present, Settings shows "Console icons: Vecteezy.com" as the licence requires. Keep `.local/brand-icons/` backed up with the certificates.
+
 **Settings → Apps on Home** manages both lists. On Home rows: OK picks up to reorder, Right → **Move to More**. More rows: OK picks up to reorder, Right → **Add to Home**. Below More, **Other installed apps**: OK adds the app to More. Apps in neither list only appear under All apps. Home holds up to ten tiles.
 
 Removed from upstream's catalogue: Stremio, ABC iview, SBS On Demand and Apple Music. Home now holds ten tiles, including More.

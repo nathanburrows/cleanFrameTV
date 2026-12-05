@@ -54,8 +54,8 @@
   function deviceBrand(name) {
     if (/apple\s*tv/i.test(name)) return 'appletv';
     if (/playstation|\bps[345]\b/i.test(name)) return 'playstation';
-    if (/nintendo|switch/i.test(name)) return 'gamepad';
-    if (/xbox/i.test(name)) return 'gamepad';
+    if (/nintendo|switch/i.test(name)) return 'nintendoswitch';
+    if (/xbox/i.test(name)) return 'xbox';
     return '';
   }
   var sourceCancel = null;

@@ -172,5 +172,5 @@ test('HDMI device names are read only when the TV reports them, and never invent
     { type: 'HDMI', number: 4, name: 'Nintendo Switch' }
   ], disconnected: [{ type: 'HDMI', number: 5 }] });
   const list = JSON.parse(JSON.stringify(Array.from(results[0].list, i => [i.number, i.device, i.brand])));
-  assert.deepEqual(list, [[1, 'PlayStation 5', 'playstation'], [2, 'Apple TV', 'appletv'], [3, '', ''], [4, 'Nintendo Switch', 'gamepad'], [5, '', '']]);
+  assert.deepEqual(list, [[1, 'PlayStation 5', 'playstation'], [2, 'Apple TV', 'appletv'], [3, '', ''], [4, 'Nintendo Switch', 'nintendoswitch'], [5, '', '']]);
 });

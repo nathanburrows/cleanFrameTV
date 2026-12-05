@@ -53,7 +53,7 @@ font_suffixes = {'.ttf', '.otf', '.woff', '.woff2', '.eot'}
 
 def forbidden(name):
     path = Path(name)
-    return (name.startswith(('.local/', 'dist/', 'node_modules/', 'app/assets/private-fonts/',
+    return (name.startswith(('.local/', 'dist/', 'node_modules/', 'app/assets/private-fonts/', 'app/assets/private-icons/',
                                     'explorations/', 'docs/research/', 'docs/articles/'))
             or private_path(name) or path.suffix.lower() in {'.wgt', '.dll', '.pdb', '.exe'}
             or any(part.lower() in {'bin', 'obj'} for part in path.parts)
@@ -120,6 +120,11 @@ private_fonts = [p for p in private_root.rglob('*') if p.is_file() and p.name.st
 for path in private_fonts:
     if git('hash-object', str(path)).decode().strip() in object_ids:
         findings.append('Known proprietary font bytes in Git history: ' + path.name)
+
+private_icons = [p for p in (ROOT / '.local/brand-icons').glob('*.svg') if p.is_file()]
+for path in private_icons:
+    if git('hash-object', str(path)).decode().strip() in object_ids:
+        findings.append('Private console icon bytes in Git history: ' + path.name)
 
 for name in ['app/assets/fonts/geist/OFL.txt', 'app/assets/fonts/newsreader/OFL.txt', 'app/assets/manrope-OFL.txt']:
     if not (ROOT / name).is_file():
