@@ -1,3 +1,7 @@
+> **This fork (cleanFrameTV):** make our Frame TVs more family-friendly, without the questionable show and movie recommendations.
+> See **[docs/my-tvs/](docs/my-tvs/README.md)** for the per-TV compatibility check, rollout steps and rollback plan.
+> Upstream: [nthnclrk/CleanFrame](https://github.com/nthnclrk/CleanFrame) v0.7.0 (tag `upstream-0.7.0-baseline`).
+
 # CleanFrame
 
 A quieter home screen for Samsung The Frame. Your apps, a photograph and the time, with an interface made for the TV remote.
