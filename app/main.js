@@ -6,7 +6,7 @@
   var ASSETS = 'assets/', ICONS = ASSETS + 'icons/', WP = ASSETS + 'wallpapers/';
   var CAP = 10, SCRIM_Y = 560;
   var DOCK_MODES = { both: { tw: 288, th: 200, pitch: 296 }, text: { tw: 288, th: 104, pitch: 296 }, icons: { tw: 176, th: 144, pitch: 184 } };
-  var GRID_ROW = 240, GRID_COL = 344, COLS = 5;
+  var GRID_ROW = 240, GRID_COL = 344, COLS = 5, GRID_VIEW = 720, GRID_TILE = 216, GRID_BAR = 104;
   var ED_ROW = 80, ED_SEP = 56, ED_VIEW = 752;
   var PH_TOP = 220, PH_PITCH = 128, PH_FULL = 5, PH_HEIGHT = 944, PH_COMPACT_TOP = 144, PH_COMPACT_PITCH = 88, PH_COMPACT_VISIBLE = 9;
   var WALL_VISIBLE = 6, WALL_ROW = 92, WALL_DELAY = 200;
@@ -28,7 +28,7 @@
     { id: 'spotify', name: 'Spotify', mark: true, appId: 'rJeHak5zRg.Spotify' },
     { id: 'appletv', name: 'Apple TV app', mark: true, appId: 'com.samsung.tv.aria-video' }
   ];
-  var DEFAULT_HOME = ['netflix', 'disneyplus', 'youtube', 'hulu', 'primevideo', 'paramountplus', 'peacock', 'plex', 'appletv-input', 'more'];
+  var DEFAULT_HOME = ['netflix', 'disneyplus', 'hulu', 'primevideo', 'plex', 'paramountplus', 'youtube', 'appletv-input', 'peacock', 'more'];
   var VIRTUAL = PRIMARY_APPS.filter(function (a) { return a.kind; }).map(function (a) { return a.id; });
   var MARKS = PRIMARY_APPS.filter(function (a) { return a.mark; }).map(function (a) { return a.brand || a.id; }).concat(['hbomax', 'tubi']);
   var PRIMARY = PRIMARY_APPS.map(function (a) { return a.id; }), APPS = PRIMARY_APPS.slice(), ALPHA = [];
@@ -541,7 +541,8 @@
     push(e); refreshCatalog(); return e;
   }
   function openMore() {
-    var e = { id: 'apps', mode: 'more', top: 0, f: { zone: 'grid', i: 0, h: 0 } };
+    var e = { id: 'apps', mode: 'more', top: 0, y: null, f: { zone: 'grid', i: 0, h: 0 } };
+    e.f.i = moreHomeItems().length < appsItems(e).length ? moreHomeItems().length : 0;
     push(e); refreshCatalog(); return e;
   }
   function openEditor(origin) {
@@ -718,8 +719,27 @@
       return id !== 'more' && !onHome(id) && (a.kind || !catalog.loaded || ALPHA.indexOf(id) >= 0);
     });
   }
-  function appsItems(t) { if (t && t.mode === 'more') return moreItems(); return catalog.error ? [] : ALPHA; }
-  function appsHead(t) { return catalog.error && !(t && t.mode === 'more') ? [['retry', 'Try again', '', '']] : [['editor', 'Apps on Home', '', 'home']]; }
+  /* The More gallery shows the Home tiles first, then a More bar with the extras below it. */
+  function moreHomeItems() { return S.c.home.filter(function (id) { return id !== 'more'; }); }
+  function appsItems(t) { if (t && t.mode === 'more') return moreHomeItems().concat(moreItems()); return catalog.error ? [] : ALPHA; }
+  function appsHead(t) {
+    if (t && t.mode === 'more') return [['back', 'Back', '', 'left'], ['editor', 'Apps on Home', '', 'home']];
+    return catalog.error ? [['retry', 'Try again', '', '']] : [['editor', 'Apps on Home', '', 'home']];
+  }
+  /* Rows of the More gallery: each row lists flat indexes; homeRows rows belong to the Home section. */
+  function moreRows() {
+    var home = moreHomeItems().length, all = appsItems({ mode: 'more' }).length, rows = [], i;
+    for (i = 0; i < home; i += COLS) rows.push(range(i, Math.min(i + COLS, home)));
+    var homeRows = rows.length;
+    for (i = home; i < all; i += COLS) rows.push(range(i, Math.min(i + COLS, all)));
+    return { rows: rows, homeRows: homeRows };
+  }
+  function range(a, b) { var out = []; for (var i = a; i < b; i++) out.push(i); return out; }
+  function moreRowY(r, homeRows) { return r * GRID_ROW + (r >= homeRows ? GRID_BAR : 0); }
+  function moreLocate(i, m) {
+    for (var r = 0; r < m.rows.length; r++) { var c = m.rows[r].indexOf(i); if (c >= 0) return { r: r, c: c }; }
+    return { r: 0, c: 0 };
+  }
   V.apps = {
     sheet: true,
     norm: function (t) {
@@ -731,10 +751,19 @@
       var f = t.f, items = appsItems(t), n = items.length, col = f.i % COLS, row = Math.floor(f.i / COLS);
       if (k === 'back') { pop(); return; }
       if (f.zone === 'head') {
+        var head = appsHead(t);
+        f.h = clamp(f.h || 0, 0, head.length - 1);
         if (k === 'down' && n) f.zone = 'grid';
-        else if (k === 'ok') { if (catalog.error && t.mode !== 'more') refreshCatalog(); else openEditor('apps'); }
+        else if (k === 'left' && f.h > 0) f.h--;
+        else if (k === 'right' && f.h < head.length - 1) f.h++;
+        else if (k === 'ok') {
+          if (head[f.h][0] === 'back') pop();
+          else if (head[f.h][0] === 'retry') refreshCatalog();
+          else openEditor('apps');
+        }
         return;
       }
+      if (t.mode === 'more') { moreKey(t, k, items); return; }
       if (k === 'left' && col > 0) f.i--;
       else if (k === 'right' && col < COLS - 1 && f.i < n - 1) f.i++;
       else if (k === 'down' && row < Math.ceil(n / COLS) - 1) f.i = Math.min(f.i + COLS, n - 1);
@@ -742,8 +771,16 @@
       else if (k === 'ok' && n) launch(items[f.i]);
       S.appsFocus = items[f.i] || null;
     },
-    point: function (t, z, i) { if (z === 'grid') { t.f.zone = 'grid'; t.f.i = i; } else if (z === 'head') t.f.zone = 'head'; else return; this.key(t, 'ok'); }
+    point: function (t, z, i) { if (z === 'grid') { t.f.zone = 'grid'; t.f.i = i; } else if (z === 'head') { t.f.zone = 'head'; t.f.h = i; } else return; this.key(t, 'ok'); }
   };
+  function moreKey(t, k, items) {
+    var f = t.f, m = moreRows(), at = moreLocate(f.i, m), row = m.rows[at.r];
+    if (k === 'left' && at.c > 0) f.i = row[at.c - 1];
+    else if (k === 'right' && at.c < row.length - 1) f.i = row[at.c + 1];
+    else if (k === 'down' && at.r < m.rows.length - 1) f.i = m.rows[at.r + 1][Math.min(at.c, m.rows[at.r + 1].length - 1)];
+    else if (k === 'up') { if (at.r > 0) f.i = m.rows[at.r - 1][Math.min(at.c, m.rows[at.r - 1].length - 1)]; else { f.zone = 'head'; f.h = 0; } }
+    else if (k === 'ok' && items.length) launch(items[f.i]);
+  }
 
   /* ---------- B: two-zone Home editor ---------- */
   function otherGroups() {
@@ -1568,7 +1605,7 @@
   var FRAMES = {
     apps: function () {
       return '<h2 class="s-title" data-slot="title"></h2><p class="s-sub" data-slot="sub"></p><div class="s-head" data-slot="head"></div>'
-        + '<div class="grid-view" data-slot="view"><div class="grid-in" data-slot="grid"></div></div>'
+        + '<div class="grid-view" data-slot="view"><div class="grid-in" data-slot="grid"></div><div class="grid-bar" data-slot="bar" hidden><span>More</span></div></div>'
         + '<div class="row-cue grid-before" data-slot="before" aria-hidden="true">' + icon('up') + '</div><div class="row-cue grid-after" data-slot="after" aria-hidden="true">' + icon('down') + '</div>';
     },
     editor: function () {
@@ -1587,12 +1624,46 @@
     var a = app(id), state = onHome(id) ? badge(true) + '<span>On Home</span>' : '';
     return '<span class="panel-content">' + appMark(a, 120, 72, 58) + '<span class="label">' + esc(a.name) + '</span></span><span class="state">' + state + '</span>';
   }
+  function fillMore(t, el, items) {
+    var f = t.f, m = moreRows(), home = moreHomeItems().length, extras = items.length - home, barY = m.homeRows * GRID_ROW;
+    var last = m.rows.length ? moreRowY(m.rows.length - 1, m.homeRows) + GRID_TILE : 0, maxY = Math.max(0, barY, last - GRID_VIEW), at, top, bottom;
+    setHTML(el.title, 'Apps');
+    setHTML(el.sub, esc(!extras ? 'Everything is already on Home.' : ''));
+    setHTML(el.head, headButtons(appsHead(t), f.zone === 'head' ? f.h || 0 : -1, 'apps'));
+    el.head.className = 's-head' + (f.zone === 'head' ? ' is-awake' : '');
+    if (t.y === null) t.y = extras ? barY : 0;
+    if (f.zone === 'grid' && items.length) {
+      at = moreLocate(f.i, m); top = moreRowY(at.r, m.homeRows) - (at.r === m.homeRows ? GRID_BAR : 0); bottom = moreRowY(at.r, m.homeRows) + GRID_TILE;
+      if (top < t.y) t.y = top;
+      if (bottom > t.y + GRID_VIEW) t.y = bottom - GRID_VIEW;
+    } else if (f.zone === 'head') t.y = 0;
+    t.y = clamp(t.y, 0, maxY);
+    keyed(el.grid, items.map(function (id) { return { key: id, id: id }; }), function (tile, it, i) {
+      var focus = f.zone === 'grid' && i === f.i, p = moreLocate(i, m);
+      setContent(tile, [it.id, app(it.id).name, 'more'].join('|'), function () {
+        var a = app(it.id);
+        return '<span class="panel-content">' + appMark(a, 120, 72, 58) + '<span class="label">' + esc(a.name) + '</span></span><span class="state"></span>';
+      });
+      tile.className = 'gt' + (focus ? ' is-focus' : '');
+      tile.style.transform = 'translate3d(' + (p.c * GRID_COL) + 'px,' + moreRowY(p.r, m.homeRows) + 'px,0)';
+      tile.setAttribute('role', 'button'); tile.setAttribute('aria-label', app(it.id).name);
+      attrs(tile, 'grid', i, 'apps.open.' + it.id);
+    });
+    el.grid.style.transform = 'translate3d(0,' + (-t.y) + 'px,0)';
+    el.bar.hidden = !extras;
+    el.bar.style.transform = 'translate3d(0,' + (barY - t.y) + 'px,0)';
+    el.view.className = 'grid-view is-more' + (t.y > 0 ? ' more-before' : '') + (last - t.y > GRID_VIEW ? ' more-after' : '');
+    el.before.className = 'row-cue grid-before' + (t.y > 0 ? ' is-on' : '');
+    el.after.className = 'row-cue grid-after' + (last - t.y > GRID_VIEW ? ' is-on' : '');
+  }
   var FILLS = {
     apps: function (t, el) {
       var f = t.f, items = appsItems(t), n = items.length, rows = Math.ceil(n / COLS), vis = 3, row = Math.floor(f.i / COLS);
-      setHTML(el.title, t.mode === 'more' ? 'More' : 'All apps');
-      setHTML(el.sub, esc(t.mode === 'more' ? (!n ? 'Everything is already on Home.' : '') : catalog.loading ? 'Loading installed apps…' : catalog.error || (!n ? 'No installed apps found.' : '')));
-      setHTML(el.head, headButtons(appsHead(t), f.zone === 'head' ? 0 : -1, 'apps'));
+      if (t.mode === 'more') { fillMore(t, el, items); return; }
+      el.bar.hidden = true;
+      setHTML(el.title, 'All apps');
+      setHTML(el.sub, esc(catalog.loading ? 'Loading installed apps…' : catalog.error || (!n ? 'No installed apps found.' : '')));
+      setHTML(el.head, headButtons(appsHead(t), f.zone === 'head' ? f.h || 0 : -1, 'apps'));
       el.head.className = 's-head' + (f.zone === 'head' ? ' is-awake' : '');
       if (f.zone === 'grid') { if (row < t.top) t.top = row; if (row > t.top + vis - 1) t.top = row - vis + 1; }
       t.top = clamp(t.top, 0, Math.max(0, rows - vis));

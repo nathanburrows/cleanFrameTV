@@ -4,7 +4,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { openPreview, root } from './browser.mjs';
 
 const KEY = 'cleanframe.home.v1';
-const PRIMARY = ['netflix', 'disneyplus', 'youtube', 'hulu', 'primevideo', 'paramountplus', 'peacock', 'plex', 'appletv-input', 'more'];
+const PRIMARY = ['netflix', 'disneyplus', 'hulu', 'primevideo', 'plex', 'paramountplus', 'youtube', 'appletv-input', 'peacock', 'more'];
 const IDS = ['org.tizen.netflix-app', 'MCmYXNxgcu.DisneyPlus', '9Ur5IzDKqV.TizenYouTube', 'LBUAQX1exg.Hulu', 'org.tizen.primevideo', 'rJyOSqC6Up.CBSAllAccess', 'gzcc4LRFBF.Peacock', 'kIciSQlYEM.plex', 'com.samsung.tv.aria-video'];
 const NAMES = ['Netflix', 'Disney+', 'YouTube', 'Hulu', 'Prime Video', 'Paramount+', 'Peacock', 'Plex', 'Apple TV'];
 const EXTRA = 'AbCdEf1234.FamilyApp', SPOTIFY = 'rJeHak5zRg.Spotify';
@@ -459,7 +459,12 @@ try {
     await scene('home'); await act('home.app.more');
     await current.waitForFunction(() => !ShoreQA.state().catalog.loading);
     const more = await current.locator('[data-action^="apps.open."] .label').allTextContents();
-    check('More lists installed extras that are not on Home', same(more, ['Spotify', 'Apple TV app']), more);
+    check('More gallery shows Home apps, then installed extras', same(more, ['Netflix', 'Disney+', 'Hulu', 'Prime Video', 'Plex', 'Paramount+', 'YouTube', 'Apple TV', 'Peacock', 'Spotify', 'Apple TV app']), more);
+    check('More opens focused on the first extra', (await state()).focusAction === 'apps.open.spotify', (await state()).focusAction);
+    await nav('up'); check('Up reaches the Home section', (await state()).focusAction === 'apps.open.paramountplus', (await state()).focusAction);
+    await nav('up', 'up'); check('Up from the top row reaches the on-screen Back', (await state()).focusAction === 'apps.back', (await state()).focusAction);
+    await nav('ok'); check('On-screen Back closes More', (await call('where')).view === 'home');
+    await act('home.app.more'); await current.waitForFunction(() => !ShoreQA.state().catalog.loading);
     await act('apps.open.spotify'); await current.waitForFunction(() => __tv.calls.length > 0);
     check('More launches the native app ID', (await current.evaluate(() => __tv.calls.at(-1))).id === SPOTIFY);
     await current.evaluate(() => window.dispatchEvent(new Event('focus')));
