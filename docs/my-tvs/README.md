@@ -47,6 +47,20 @@ The Tizen version confirmed over the developer connection (Stage 3 of the setup 
 
 Don't commit DUIDs, IP addresses or serial numbers here. Those go in `.local/`, which git ignores.
 
+## Our family Home (changes from upstream)
+
+Every TV starts with the same Home, so nobody has to set it up with the remote:
+
+| Position | Tile | What it does |
+| --- | --- | --- |
+| 1–8 | Netflix · Disney+ · YouTube · Hulu · Prime Video · Paramount+ · Peacock · Plex | Opens the app |
+| 9 | Apple TV | Switches to the Apple TV box's HDMI input. The first press asks which input it's on and remembers it. Change it in **Settings → Samsung → Apple TV input** |
+| 10 | **+ More** | Opens a panel with the extras: Spotify and the Samsung Apple TV app (only those installed on that TV) |
+
+Removed from upstream's catalogue: Stremio, ABC iview, SBS On Demand and Apple Music. Home now holds ten tiles, including More.
+
+Still to verify on the first TV (Level 1): the **Plex** app ID (`kIciSQlYEM.plex`) and **Paramount+** (`rJyOSqC6Up.CBSAllAccess`, its old CBS All Access ID) against the TV's installed-app list. Hulu and Peacock have no bundled logo, so they show the TV's own app icon.
+
 ## Step 2: Try it in the browser (Level 0)
 
 ```bash

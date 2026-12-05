@@ -4,26 +4,33 @@
 
   /* ---------- Bundled data ---------- */
   var ASSETS = 'assets/', ICONS = ASSETS + 'icons/', WP = ASSETS + 'wallpapers/';
-  var CAP = 9, SCRIM_Y = 560;
+  var CAP = 10, SCRIM_Y = 560;
   var DOCK_MODES = { both: { tw: 288, th: 200, pitch: 296 }, text: { tw: 288, th: 104, pitch: 296 }, icons: { tw: 176, th: 144, pitch: 184 } };
   var GRID_ROW = 240, GRID_COL = 344, COLS = 5;
   var ED_ROW = 80, ED_SEP = 56, ED_VIEW = 752;
   var PH_TOP = 220, PH_PITCH = 128, PH_FULL = 5, PH_HEIGHT = 944, PH_COMPACT_TOP = 144, PH_COMPACT_PITCH = 88, PH_COMPACT_VISIBLE = 9;
   var WALL_VISIBLE = 6, WALL_ROW = 92, WALL_DELAY = 200;
   var KEYS = { 37: 'left', 38: 'up', 39: 'right', 40: 'down', 13: 'ok', 27: 'back', 8: 'back', 10009: 'back', 461: 'back' };
-  var FULL = 'Home holds nine apps. Remove one first.', LAST = 'Home needs one app';
+  var FULL = 'Home holds ten tiles. Remove one first.', LAST = 'Home needs one app';
 
+  /* Family catalogue. Virtual tiles: 'more' opens the extra-apps panel; 'appletv-input' switches to the Apple TV's HDMI input. */
   var PRIMARY_APPS = [
-    { id: 'stremio', name: 'Stremio', mark: true, appId: 'IkWsFHtOY9.Stremio' },
     { id: 'netflix', name: 'Netflix', mark: true, appId: 'org.tizen.netflix-app' },
     { id: 'disneyplus', name: 'Disney+', mark: true, appId: 'MCmYXNxgcu.DisneyPlus' },
     { id: 'youtube', name: 'YouTube', mark: true, appId: '9Ur5IzDKqV.TizenYouTube' },
-    { id: 'appletv', name: 'Apple TV', mark: true, appId: 'com.samsung.tv.aria-video' },
+    { id: 'hulu', name: 'Hulu', mark: false, appId: 'LBUAQX1exg.Hulu' },
     { id: 'primevideo', name: 'Prime Video', mark: true, appId: 'org.tizen.primevideo' },
-    { id: 'abciview', name: 'ABC iview', mark: true, appId: 'mWK87Xghap.ABCiview' },
-    { id: 'sbs', name: 'SBS On Demand', mark: true, appId: 'OyE7OuxlUi.SBSOnDemand' },
-    { id: 'applemusic', name: 'Apple Music', mark: true, appId: 'org.tizen.apple.apple-music' }
+    { id: 'paramountplus', name: 'Paramount+', mark: true, appId: 'rJyOSqC6Up.CBSAllAccess' },
+    { id: 'peacock', name: 'Peacock', mark: false, appId: 'gzcc4LRFBF.Peacock' },
+    { id: 'plex', name: 'Plex', mark: true, appId: 'kIciSQlYEM.plex' },
+    { id: 'appletv-input', name: 'Apple TV', mark: true, brand: 'appletv', kind: 'input', appId: 'appletv-input' },
+    { id: 'more', name: 'More', mark: true, kind: 'more', appId: 'more' },
+    { id: 'spotify', name: 'Spotify', mark: true, appId: 'rJeHak5zRg.Spotify' },
+    { id: 'appletv', name: 'Apple TV app', mark: true, appId: 'com.samsung.tv.aria-video' }
   ];
+  var DEFAULT_HOME = ['netflix', 'disneyplus', 'youtube', 'hulu', 'primevideo', 'paramountplus', 'peacock', 'plex', 'appletv-input', 'more'];
+  var VIRTUAL = PRIMARY_APPS.filter(function (a) { return a.kind; }).map(function (a) { return a.id; });
+  var MARKS = PRIMARY_APPS.filter(function (a) { return a.mark; }).map(function (a) { return a.brand || a.id; }).concat(['hbomax', 'tubi']);
   var PRIMARY = PRIMARY_APPS.map(function (a) { return a.id; }), APPS = PRIMARY_APPS.slice(), ALPHA = [];
   var WALLS = window.CleanFrameWallpapers || [{ id: 'misty', name: 'Misty coast', tone: 'light', ut: { tr: 'mist', br: 'mist' }, frostVeil: .20 }];
   var ADAPTIVE_INK = window.CleanFrameAdaptiveInk || {};
@@ -338,7 +345,7 @@
       if (!app(id) && id.indexOf('.') > 0) APPS.push({ id: id, appId: id, name: id.split('.').pop(), mark: false });
       if (app(id)) h.push(id);
     });
-    if (!h.length) h = PRIMARY.slice();
+    if (!h.length) h = DEFAULT_HOME.slice();
     (Array.isArray(s.recent) ? s.recent : []).forEach(function (id) { if (safeId(id) && app(id) && h.indexOf(id) < 0 && recent.indexOf(id) < 0 && recent.length < 5) recent.push(id); });
     return {
       bg: pick(modern.bg, LOOK_VALUES.bg, legacyList ? 'dark' : 'photo'), layout: pick(modern.layout, LOOK_VALUES.layout, legacyList ? 'list' : 'dock'),
@@ -346,7 +353,8 @@
       focus: pick(modern.focus, LOOK_VALUES.focus, legacyList ? 'type' : 'glass'), material: pick(modern.material, LOOK_VALUES.material, 'soft'),
       font: pick(modern.font, LOOK_VALUES.font, 'manrope'), wall: wall(modern.wall || s.wallpaper) ? modern.wall || s.wallpaper : WALLS[0].id,
       home: h, recent: recent, lastApp: h.indexOf(s.lastApp) >= 0 ? s.lastApp : h[0],
-      mode: pick(s.mode, MODES.map(function (m) { return m.id; }), 'fixed')
+      mode: pick(s.mode, MODES.map(function (m) { return m.id; }), 'fixed'),
+      inputPort: typeof s.inputPort === 'number' && s.inputPort >= 0 && s.inputPort < 64 && Math.floor(s.inputPort) === s.inputPort ? s.inputPort : null
     };
   }
   function serialise(c) {
@@ -371,7 +379,7 @@
   }
   function clearSession() { S.undo = []; S.removedAt = {}; S.note = null; S.err = null; }
   function begin() { S.note = null; }
-  function next(home, recent) { var c = lookOf(S.c); c.home = home; c.recent = recent; c.lastApp = S.c.lastApp; c.mode = S.c.mode; return c; }
+  function next(home, recent) { var c = lookOf(S.c); c.home = home; c.recent = recent; c.lastApp = S.c.lastApp; c.mode = S.c.mode; c.inputPort = S.c.inputPort; return c; }
   function snap() { return { home: S.c.home.slice(), recent: S.c.recent.slice() }; }
   function pushRecent(list, id) { return [id].concat(without(list, id)).slice(0, 5); }
   function write(c, label) {
@@ -459,9 +467,27 @@
   function launch(id) {
     var a = app(id), c;
     if (!a || busy) return;
+    if (a.kind === 'more') { openMore(); return; }
+    if (a.kind === 'input') { launchInput(a); return; }
     if (S.c.home.indexOf(id) >= 0) { c = next(S.c.home.slice(), S.c.recent.slice()); c.lastApp = id; write(c, 'Last app'); }
     S.press = id; S.lastLaunch = a.name;
     perform(a.name, function (done) { FrameDevice.launchApp(a.appId, done); });
+  }
+  function launchInput(a) {
+    var port = S.c.inputPort, c;
+    if (port === null) { openInputs(true); return; }
+    if (S.c.home.indexOf(a.id) >= 0) { c = next(S.c.home.slice(), S.c.recent.slice()); c.lastApp = a.id; write(c, 'Last app'); }
+    S.press = a.id; S.lastLaunch = a.name;
+    perform(a.name, function (done) {
+      FrameDevice.setSource(port, function (err) {
+        if (err && !err.cancelled && /no longer available|not available/.test(err.message || '')) err = { message: 'HDMI ' + port + ' is not available.', detail: 'Choose the Apple TV input again in Settings → Samsung → Apple TV input.' };
+        done(err && err.cancelled ? null : err);
+      });
+    });
+  }
+  function setInputPort(port) {
+    var c = next(S.c.home.slice(), S.c.recent.slice()); c.inputPort = port;
+    return write(c, 'Apple TV input');
   }
   function refreshCatalog() {
     var request, oldFocus;
@@ -471,21 +497,21 @@
       if (request !== catalog.request) return;
       catalog.loading = false;
       if (err) { catalog.error = err.message || 'Could not read installed apps.'; if (!catalog.loaded) ALPHA = []; render(); return; }
-      oldFocus = top().id === 'apps' ? ALPHA[top().f.i] : null;
+      oldFocus = top().id === 'apps' && top().mode !== 'more' ? ALPHA[top().f.i] : null;
       ALPHA = [];
       entries.forEach(function (entry) {
         var id = PRIMARY.indexOf(entry.brand) >= 0 ? entry.brand : entry.appId, a;
         if (!safeId(id) || !safeId(entry.appId) || ALPHA.indexOf(id) >= 0) return;
         a = app(id);
         if (!a) { a = { id: id }; APPS.push(a); }
-        a.appId = entry.appId; a.brand = entry.brand || ''; a.mark = !!entry.brand;
+        a.appId = entry.appId; a.brand = entry.brand || ''; a.mark = MARKS.indexOf(a.brand) >= 0;
         a.icon = safeIcon(entry.icon);
         a.name = PRIMARY.indexOf(id) >= 0 ? PRIMARY_APPS[PRIMARY.indexOf(id)].name : String(entry.name).slice(0, 160);
         ALPHA.push(id);
       });
       ALPHA.sort(function (a, b) { return app(a).name.toLowerCase().localeCompare(app(b).name.toLowerCase()); });
       catalog.loaded = true; catalog.error = null; catalog.revision++;
-      if (top().id === 'apps' && oldFocus && ALPHA.indexOf(oldFocus) >= 0) top().f.i = ALPHA.indexOf(oldFocus);
+      if (top().id === 'apps' && top().mode !== 'more' && oldFocus && ALPHA.indexOf(oldFocus) >= 0) top().f.i = ALPHA.indexOf(oldFocus);
       norm(); render();
     });
   }
@@ -512,6 +538,10 @@
   function openMessage(key) { push({ id: 'message', msg: key, f: { b: 0 } }); }
   function openApps() {
     var e = { id: 'apps', mode: 'browse', top: 0, f: { zone: 'grid', i: Math.max(0, ALPHA.indexOf(S.appsFocus)), h: 0 } };
+    push(e); refreshCatalog(); return e;
+  }
+  function openMore() {
+    var e = { id: 'apps', mode: 'more', top: 0, f: { zone: 'grid', i: 0, h: 0 } };
     push(e); refreshCatalog(); return e;
   }
   function openEditor(origin) {
@@ -681,21 +711,28 @@
   };
 
   /* ---------- Installed apps ---------- */
-  function appsItems() { return catalog.error ? [] : ALPHA; }
-  function appsHead() { return catalog.error ? [['retry', 'Try again', '', '']] : [['editor', 'Apps on Home', '', 'home']]; }
+  /* More: catalogue apps that are not on Home, limited to installed apps once the TV has reported them. */
+  function moreItems() {
+    return PRIMARY.filter(function (id) {
+      var a = app(id);
+      return id !== 'more' && !onHome(id) && (a.kind || !catalog.loaded || ALPHA.indexOf(id) >= 0);
+    });
+  }
+  function appsItems(t) { if (t && t.mode === 'more') return moreItems(); return catalog.error ? [] : ALPHA; }
+  function appsHead(t) { return catalog.error && !(t && t.mode === 'more') ? [['retry', 'Try again', '', '']] : [['editor', 'Apps on Home', '', 'home']]; }
   V.apps = {
     sheet: true,
     norm: function (t) {
-      var n = appsItems().length;
+      var n = appsItems(t).length;
       t.f.i = clamp(t.f.i, 0, Math.max(0, n - 1));
       if (!n) t.f.zone = 'head';
     },
     key: function (t, k) {
-      var f = t.f, items = appsItems(), n = items.length, col = f.i % COLS, row = Math.floor(f.i / COLS);
+      var f = t.f, items = appsItems(t), n = items.length, col = f.i % COLS, row = Math.floor(f.i / COLS);
       if (k === 'back') { pop(); return; }
       if (f.zone === 'head') {
         if (k === 'down' && n) f.zone = 'grid';
-        else if (k === 'ok') { if (catalog.error) refreshCatalog(); else openEditor('apps'); }
+        else if (k === 'ok') { if (catalog.error && t.mode !== 'more') refreshCatalog(); else openEditor('apps'); }
         return;
       }
       if (k === 'left' && col > 0) f.i--;
@@ -711,7 +748,7 @@
   /* ---------- B: two-zone Home editor ---------- */
   function otherGroups() {
     var rec = S.c.recent.filter(function (id) { return !onHome(id) && app(id); });
-    return { recent: rec, rest: ALPHA.filter(function (id) { return !onHome(id) && rec.indexOf(id) < 0; }) };
+    return { recent: rec, rest: VIRTUAL.concat(ALPHA).filter(function (id) { return !onHome(id) && rec.indexOf(id) < 0; }) };
   }
   function otherList() { var o = otherGroups(); return o.recent.concat(o.rest); }
   function editorCut() { return 5; }
@@ -849,8 +886,8 @@
   function detailSections(t) {
     var flat = S.c.bg !== 'photo', inactive = !materialApplies();
     function options(axis, values, disabled) { return values.map(function (value) { return choice(axis, value, disabled); }); }
-    if (t.group === 'inputs') return [{ id: 'inputs', title: '', items: t.inputs.length ? t.inputs.map(function (input) {
-      return { action: 'input.' + input.number, label: input.name, description: input.active ? 'Active' : input.connected ? 'Connected' : 'Disconnected — may be asleep' };
+    if (t.group === 'inputs') return [{ id: 'inputs', title: t.assign ? 'Which input is the Apple TV on?' : '', items: t.inputs.length ? t.inputs.map(function (input) {
+      return { action: 'input.' + input.number, label: input.name, description: (S.c.inputPort === input.number ? 'Apple TV · ' : '') + (input.active ? 'Active' : input.connected ? 'Connected' : 'Disconnected — may be asleep') };
     }) : [{ action: 'inputs.retry', label: t.loading ? 'Loading inputs…' : 'Try again', disabled: t.loading }],
       reason: t.inputError || (!t.loading && !t.inputs.length ? 'No HDMI inputs were reported by this TV.' : '') }];
     if (t.group === 'background') return [
@@ -874,7 +911,8 @@
     return [{ id: 'samsung', title: '', items: [
       { action: 'samsung.home', label: 'Samsung Home', description: 'Open Samsung’s Home screen' },
       { action: 'samsung.settings', label: 'TV settings', description: 'Picture, sound and network settings' },
-      { action: 'samsung.inputs', label: 'Inputs', description: 'Choose an HDMI input' }
+      { action: 'samsung.inputs', label: 'Inputs', description: 'Choose an HDMI input' },
+      { action: 'samsung.appletv', label: 'Apple TV input', description: S.c.inputPort === null ? 'Not set. Choose the Apple TV’s HDMI input' : 'HDMI ' + S.c.inputPort + '. Choose to change' }
     ] }];
   }
   function detailRows(t) {
@@ -913,8 +951,8 @@
       t.loading = false; t.inputs = list || []; t.inputError = err ? err.message : null; after();
     });
   }
-  function openInputs() {
-    openAppearance('inputs'); var t = top(); t.inputs = []; loadInputs(t);
+  function openInputs(assign) {
+    openAppearance('inputs'); var t = top(); t.inputs = []; t.assign = !!assign; loadInputs(t);
   }
   function detailBack() { cancelLook(); S.err = null; pop(); FrameDevice.cancelSource(); }
   function detailOk(t, item) {
@@ -932,7 +970,9 @@
     else if (item.action === 'samsung.home') perform('Samsung Home', FrameDevice.home);
     else if (item.action === 'samsung.settings') perform('TV settings', FrameDevice.settings);
     else if (item.action === 'samsung.inputs') openInputs();
+    else if (item.action === 'samsung.appletv') openInputs(true);
     else if (item.action === 'inputs.retry') loadInputs(t);
+    else if (item.action.indexOf('input.') === 0 && t.assign && !setInputPort(Number(item.action.slice(6)))) return;
     else if (item.action.indexOf('input.') === 0) perform(item.label, function (done) {
       FrameDevice.setSource(Number(item.action.slice(6)), function (err) {
         t.refreshInputs = true;
@@ -1547,10 +1587,10 @@
   }
   var FILLS = {
     apps: function (t, el) {
-      var f = t.f, items = appsItems(), n = items.length, rows = Math.ceil(n / COLS), vis = 3, row = Math.floor(f.i / COLS);
-      setHTML(el.title, 'All apps');
-      setHTML(el.sub, esc(catalog.loading ? 'Loading installed apps…' : catalog.error || (!n ? 'No installed apps found.' : '')));
-      setHTML(el.head, headButtons(appsHead(), f.zone === 'head' ? 0 : -1, 'apps'));
+      var f = t.f, items = appsItems(t), n = items.length, rows = Math.ceil(n / COLS), vis = 3, row = Math.floor(f.i / COLS);
+      setHTML(el.title, t.mode === 'more' ? 'More' : 'All apps');
+      setHTML(el.sub, esc(t.mode === 'more' ? (!n ? 'Everything is already on Home.' : '') : catalog.loading ? 'Loading installed apps…' : catalog.error || (!n ? 'No installed apps found.' : '')));
+      setHTML(el.head, headButtons(appsHead(t), f.zone === 'head' ? 0 : -1, 'apps'));
       el.head.className = 's-head' + (f.zone === 'head' ? ' is-awake' : '');
       if (f.zone === 'grid') { if (row < t.top) t.top = row; if (row > t.top + vis - 1) t.top = row - vis + 1; }
       t.top = clamp(t.top, 0, Math.max(0, rows - vis));
