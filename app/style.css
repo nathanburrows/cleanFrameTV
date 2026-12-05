@@ -343,6 +343,13 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000}
 .eo-text{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .eo-verb{margin-left:auto;flex:none}
 .eo-verb:empty{display:none}
+.eo.is-more{padding-left:16px}
+.eo .er-num{flex:none;margin-right:16px}
+.eo .er-move{flex:none;margin-left:16px}
+.eo.is-lifted{background:var(--lift);box-shadow:var(--plate-edge)}
+.eo.is-lifted .er-move{opacity:1}
+.eo .verb.is-focus{height:56px;padding:0 24px;border-radius:28px;background:var(--solid);color:var(--solid-ink)}
+.eo .verb.is-focus.is-off{color:var(--solid-warn)}
 .eo-sep{position:absolute;left:28px;top:0;height:56px;line-height:60px;font-size:28px;font-weight:600;color:var(--faint);white-space:nowrap}
 .ed-origin{position:absolute;left:96px;top:0;width:6px;height:40px;border-radius:3px;background:var(--faint);opacity:0}
 .ed-origin.is-on{opacity:1}

@@ -28,7 +28,8 @@
     { id: 'spotify', name: 'Spotify', mark: true, appId: 'rJeHak5zRg.Spotify' },
     { id: 'appletv', name: 'Apple TV app', mark: true, appId: 'com.samsung.tv.aria-video' }
   ];
-  var DEFAULT_HOME = ['netflix', 'disneyplus', 'hulu', 'primevideo', 'plex', 'paramountplus', 'youtube', 'appletv-input', 'peacock', 'more'];
+  var DEFAULT_HOME = ['netflix', 'disneyplus', 'hulu', 'primevideo', 'plex', 'appletv-input', 'more'];
+  var DEFAULT_MORE = ['spotify', 'appletv', 'peacock', 'paramountplus', 'youtube'];
   var VIRTUAL = PRIMARY_APPS.filter(function (a) { return a.kind; }).map(function (a) { return a.id; });
   var MARKS = PRIMARY_APPS.filter(function (a) { return a.mark; }).map(function (a) { return a.brand || a.id; }).concat(['hbomax', 'tubi']);
   var PRIMARY = PRIMARY_APPS.map(function (a) { return a.id; }), APPS = PRIMARY_APPS.slice(), ALPHA = [];
@@ -346,13 +347,15 @@
       if (app(id)) h.push(id);
     });
     if (!h.length) h = DEFAULT_HOME.slice();
+    var more = [];
+    (Array.isArray(s.more) ? s.more : DEFAULT_MORE).forEach(function (id) { if (safeId(id) && id !== 'more' && app(id) && h.indexOf(id) < 0 && more.indexOf(id) < 0 && more.length < 30) more.push(id); });
     (Array.isArray(s.recent) ? s.recent : []).forEach(function (id) { if (safeId(id) && app(id) && h.indexOf(id) < 0 && recent.indexOf(id) < 0 && recent.length < 5) recent.push(id); });
     return {
       bg: pick(modern.bg, LOOK_VALUES.bg, legacyList ? 'dark' : 'photo'), layout: pick(modern.layout, LOOK_VALUES.layout, legacyList ? 'list' : 'dock'),
       apps: pick(modern.apps, LOOK_VALUES.apps, legacyList ? 'text' : 'both'), controls: pick(modern.controls, LOOK_VALUES.controls, 'both'),
       focus: pick(modern.focus, LOOK_VALUES.focus, legacyList ? 'type' : 'glass'), material: pick(modern.material, LOOK_VALUES.material, 'soft'),
       font: pick(modern.font, LOOK_VALUES.font, 'manrope'), wall: wall(modern.wall || s.wallpaper) ? modern.wall || s.wallpaper : WALLS[0].id,
-      home: h, recent: recent, lastApp: h.indexOf(s.lastApp) >= 0 ? s.lastApp : h[0],
+      home: h, recent: recent, more: more, lastApp: h.indexOf(s.lastApp) >= 0 ? s.lastApp : h[0],
       mode: pick(s.mode, MODES.map(function (m) { return m.id; }), 'fixed'),
       inputPort: typeof s.inputPort === 'number' && s.inputPort >= 0 && s.inputPort < 64 && Math.floor(s.inputPort) === s.inputPort ? s.inputPort : null
     };
@@ -363,7 +366,7 @@
     out.version = 2; out.look = lookOf(c); out.dock = c.home.slice(); out.wallpaper = c.wall;
     out.theme = c.layout === 'list' ? 'list' : 'shore';
     out.appRecords = [];
-    c.home.concat(c.recent).forEach(function (key) {
+    c.home.concat(c.recent, c.more || []).forEach(function (key) {
       var a = app(key);
       if (a && PRIMARY.indexOf(key) < 0 && !out.appRecords.some(function (r) { return r.id === key; })) out.appRecords.push({ id: a.id, appId: a.appId, name: a.name, brand: a.brand || '', icon: a.icon || '' });
     });
@@ -379,8 +382,8 @@
   }
   function clearSession() { S.undo = []; S.removedAt = {}; S.note = null; S.err = null; }
   function begin() { S.note = null; }
-  function next(home, recent) { var c = lookOf(S.c); c.home = home; c.recent = recent; c.lastApp = S.c.lastApp; c.mode = S.c.mode; c.inputPort = S.c.inputPort; return c; }
-  function snap() { return { home: S.c.home.slice(), recent: S.c.recent.slice() }; }
+  function next(home, recent) { var c = lookOf(S.c); c.home = home; c.recent = recent; c.lastApp = S.c.lastApp; c.mode = S.c.mode; c.inputPort = S.c.inputPort; c.more = (S.c.more || []).slice(); return c; }
+  function snap() { return { home: S.c.home.slice(), recent: S.c.recent.slice(), more: S.c.more.slice() }; }
   function pushRecent(list, id) { return [id].concat(without(list, id)).slice(0, 5); }
   function write(c, label) {
     try { localStorage.setItem(KEY, JSON.stringify(serialise(c))); }
@@ -408,23 +411,40 @@
   function setSel(id) { S.sel = id; S.selIdx = S.c.home.indexOf(id); }
 
   /* Membership and order operations shared by B and C. A works on slots (below). */
-  function homeRemove(id) {
-    var a = app(id), i = S.c.home.indexOf(id), before = snap(), h;
+  /* Home <-> More membership. The More tile itself never enters the More list. */
+  function homeToMore(id) {
+    var a = app(id), i = S.c.home.indexOf(id), before = snap(), h, c;
     if (i < 0) return false;
     if (S.c.home.length <= 1) { S.note = LAST; return false; }
     h = S.c.home.slice(); h.splice(i, 1);
-    if (!write(next(h, pushRecent(S.c.recent, id)), 'Remove ' + a.name + ' from Home')) return false;
+    c = next(h, pushRecent(S.c.recent, id));
+    if (id !== 'more') c.more = without(c.more, id).concat([id]);
+    if (!write(c, (id === 'more' ? 'Remove ' : 'Move ') + a.name + (id === 'more' ? ' from Home' : ' to More'))) return false;
     S.removedAt[id] = i;
-    S.undo.push({ label: 'Remove ' + a.name, snap: before });
+    S.undo.push({ label: (id === 'more' ? 'Remove ' : 'Move ') + a.name + (id === 'more' ? '' : ' to More'), snap: before });
     return true;
   }
-  function homeAdd(id) {
-    var a = app(id), before = snap(), h = S.c.home.slice(), at;
+  function toHome(id) {
+    var a = app(id), before = snap(), h = S.c.home.slice(), at, c, tile = h.indexOf('more');
     if (h.length >= CAP) { S.note = FULL; return false; }
-    at = S.removedAt.hasOwnProperty(id) ? Math.min(S.removedAt[id], h.length) : h.length;
+    at = S.removedAt.hasOwnProperty(id) ? Math.min(S.removedAt[id], h.length) : tile >= 0 ? tile : h.length;
     h.splice(at, 0, id);
-    if (!write(next(h, without(S.c.recent, id)), 'Add ' + a.name + ' to Home')) return false;
+    c = next(h, without(S.c.recent, id)); c.more = without(c.more, id);
+    if (!write(c, 'Add ' + a.name + ' to Home')) return false;
     S.undo.push({ label: 'Add ' + a.name, snap: before });
+    return true;
+  }
+  function toMore(id) {
+    var a = app(id), before = snap(), c = next(S.c.home.slice(), S.c.recent.slice());
+    c.more = without(c.more, id).concat([id]);
+    if (!write(c, 'Add ' + a.name + ' to More')) return false;
+    S.undo.push({ label: 'Add ' + a.name + ' to More', snap: before });
+    return true;
+  }
+  function moreReorder(order, id, before) {
+    var c = next(S.c.home.slice(), S.c.recent.slice()); c.more = order;
+    if (!write(c, 'Move ' + app(id).name + ' in More')) return false;
+    S.undo.push({ label: 'Move ' + app(id).name + ' in More', snap: before });
     return true;
   }
   function homeMove(order, id, before) {
@@ -436,7 +456,8 @@
   function undoLast(arr) {
     var u = S.undo[S.undo.length - 1];
     if (!u) { S.note = 'Nothing to undo'; return false; }
-    if (!write(next(u.snap.home.slice(), u.snap.recent.slice()), 'Undo ' + u.label)) return false;
+    var restored = next(u.snap.home.slice(), u.snap.recent.slice()); restored.more = u.snap.more.slice();
+    if (!write(restored, 'Undo ' + u.label)) return false;
     S.undo.pop();
     S.note = 'Undone: ' + u.label + '.';
     return true;
@@ -549,7 +570,7 @@
     var i = ensureSel();
     clearSession();
     refreshCatalog();
-    push({ id: 'editor', origin: origin, lifted: null, top: 0, otherReturn: { id: otherList()[0] || null, index: 0, top: 0 }, f: { zone: S.c.home.length ? 'home' : 'other', i: Math.max(0, i), part: 'name', h: 1, j: 0 } });
+    push({ id: 'editor', origin: origin, lifted: null, liftedMore: null, top: 0, otherReturn: { id: otherList()[0] || null, index: 0, top: 0 }, f: { zone: S.c.home.length ? 'home' : 'other', i: Math.max(0, i), part: 'name', op: 'name', h: 1, j: 0 } });
   }
   function openWallpaper() {
     var i = wallIndex(S.c.wall);
@@ -714,9 +735,9 @@
   /* ---------- Installed apps ---------- */
   /* More: catalogue apps that are not on Home, limited to installed apps once the TV has reported them. */
   function moreItems() {
-    return PRIMARY.filter(function (id) {
+    return S.c.more.filter(function (id) {
       var a = app(id);
-      return id !== 'more' && !onHome(id) && (a.kind || !catalog.loaded || ALPHA.indexOf(id) >= 0);
+      return a && !onHome(id) && (a.kind || !catalog.loaded || ALPHA.indexOf(id) >= 0);
     });
   }
   /* The More gallery shows the Home tiles first, then a More bar with the extras below it. */
@@ -784,24 +805,24 @@
 
   /* ---------- B: two-zone Home editor ---------- */
   function otherGroups() {
-    var rec = S.c.recent.filter(function (id) { return !onHome(id) && app(id); });
+    var M = S.c.more.filter(function (id) { return app(id) && !onHome(id); });
     /* Without a TV catalogue (browser preview or a failed read), offer the family catalogue so it can still be arranged. */
     var pool = catalog.loaded ? VIRTUAL.concat(ALPHA) : VIRTUAL.concat(PRIMARY.filter(function (id) { return VIRTUAL.indexOf(id) < 0; }));
-    return { recent: rec, rest: pool.filter(function (id) { return !onHome(id) && rec.indexOf(id) < 0; }) };
+    return { more: M, rest: pool.filter(function (id, k) { return pool.indexOf(id) === k && !onHome(id) && M.indexOf(id) < 0; }) };
   }
-  function otherList() { var o = otherGroups(); return o.recent.concat(o.rest); }
+  function otherList(t) { var o = otherGroups(); return (t && t.liftedMore ? t.liftedMore.order : o.more).concat(o.rest); }
   function editorCut() { return 5; }
   function editorHomeY(i) { return i * ED_ROW + (i >= editorCut() ? 24 : 0); }
   function editorOtherY(j) {
     var o = otherGroups();
-    return j * ED_ROW + (o.recent.length ? ED_SEP : 0) + (o.recent.length && j >= o.recent.length ? ED_SEP : 0);
+    return j * ED_ROW + (j >= o.more.length ? ED_SEP : 0);
   }
   function rememberOther(t) {
-    var list = otherList();
+    var list = otherList(t);
     t.otherReturn = { id: list[t.f.j] || null, index: t.f.j, top: t.top };
   }
   function returnOther(t) {
-    var list = otherList(), memory = t.otherReturn, i = memory ? list.indexOf(memory.id) : -1;
+    var list = otherList(t), memory = t.otherReturn, i = memory ? list.indexOf(memory.id) : -1;
     t.f.zone = 'other';
     t.f.j = i >= 0 ? i : clamp(memory ? memory.index : 0, 0, Math.max(0, list.length - 1));
     if (memory) t.top = memory.top;
@@ -817,14 +838,21 @@
   V.editor = {
     sheet: true,
     norm: function (t) {
-      var f = t.f, nh = (t.lifted ? t.lifted.order : S.c.home).length, no = otherList().length;
+      var f = t.f, nh = (t.lifted ? t.lifted.order : S.c.home).length, no = otherList(t).length;
       f.i = clamp(f.i, 0, Math.max(0, nh - 1));
       f.j = clamp(f.j, 0, Math.max(0, no - 1));
       if (f.zone === 'home' && !nh) f.zone = no ? 'other' : 'head';
       if (f.zone === 'other' && !no) f.zone = nh ? 'home' : 'head';
     },
     key: function (t, k) {
-      var f = t.f, H = t.lifted ? t.lifted.order : S.c.home, O = otherList(), nh = H.length, no = O.length, d, tmp;
+      var f = t.f, H = t.lifted ? t.lifted.order : S.c.home, O = otherList(t), nh = H.length, no = O.length, nm = otherGroups().more.length, d, tmp, L = t.liftedMore;
+      if (L) {
+        d = k === 'up' ? -1 : k === 'down' ? 1 : 0;
+        if (d && f.j + d >= 0 && f.j + d < L.order.length) { tmp = L.order[f.j + d]; L.order[f.j + d] = L.order[f.j]; L.order[f.j] = tmp; f.j += d; S.err = null; }
+        else if (k === 'ok') morePlace(t);
+        else if (k === 'back') { f.j = L.from; t.liftedMore = null; S.err = null; }
+        return;
+      }
       if (t.lifted) {
         d = k === 'up' ? -1 : k === 'down' ? 1 : 0;
         if (d && f.i + d >= 0 && f.i + d < nh) { tmp = H[f.i + d]; H[f.i + d] = H[f.i]; H[f.i] = tmp; f.i += d; S.err = null; }
@@ -841,7 +869,7 @@
       } else if (f.zone === 'home') {
         if (k === 'up') { if (f.i > 0) f.i--; else f.zone = 'head'; }
         else if (k === 'down') { if (f.i < nh - 1) f.i++; }
-        else if (k === 'right') { if (f.part === 'name') f.part = 'remove'; else if (no) returnOther(t); }
+        else if (k === 'right') { if (f.part === 'name') f.part = 'remove'; else if (no) { returnOther(t); f.op = 'name'; } }
         else if (k === 'left') { if (f.part === 'remove') f.part = 'name'; }
         else if (k === 'ok') {
           begin();
@@ -849,16 +877,24 @@
           else editorRemove(t, H[f.i]);
         }
       } else {
+        if (f.j >= nm) f.op = 'name';
         if (k === 'up') { if (f.j > 0) { f.j--; rememberOther(t); } else f.zone = 'head'; }
         else if (k === 'down') { if (f.j < no - 1) { f.j++; rememberOther(t); } }
-        else if (k === 'left') { if (nh) { rememberOther(t); f.i = nearestHome(t, nh); f.zone = 'home'; f.part = 'name'; } }
-        else if (k === 'ok') { begin(); editorAdd(t, O[f.j]); }
+        else if (k === 'right') { if (f.j < nm) f.op = 'home'; }
+        else if (k === 'left') { if (f.op === 'home') f.op = 'name'; else if (nh) { rememberOther(t); f.i = nearestHome(t, nh); f.zone = 'home'; f.part = 'name'; } }
+        else if (k === 'ok') {
+          begin();
+          if (f.j >= nm) editorToMore(t, O[f.j]);
+          else if (f.op === 'home') editorAdd(t, O[f.j]);
+          else t.liftedMore = { id: O[f.j], from: f.j, order: otherGroups().more, snap: snap() };
+        }
       }
     },
     point: function (t, z, i) {
       if (t.lifted) { if (z === 'name' && i === t.f.i) this.key(t, 'ok'); return; }
+      if (t.liftedMore) { if (z === 'other' && i === t.f.j) this.key(t, 'ok'); return; }
       if (z === 'name' || z === 'remove') { t.f.zone = 'home'; t.f.i = i; t.f.part = z; }
-      else if (z === 'other') { t.f.zone = 'other'; t.f.j = i; rememberOther(t); }
+      else if (z === 'other' || z === 'tohome') { t.f.zone = 'other'; t.f.j = i; t.f.op = z === 'tohome' ? 'home' : 'name'; rememberOther(t); }
       else if (z === 'head') { t.f.zone = 'head'; t.f.h = i; }
       else return;
       this.key(t, 'ok');
@@ -866,14 +902,28 @@
   };
   /* Focus follows the app between zones, so a repeated OK toggles the same app. */
   function editorRemove(t, id) {
-    if (!homeRemove(id)) return;
-    t.f.zone = 'other'; t.f.j = otherList().indexOf(id);
-    S.note = app(id).name + ' is in Recently removed. OK puts it back.';
+    if (!homeToMore(id)) return;
+    t.f.zone = 'other'; t.f.j = otherList(t).indexOf(id); t.f.op = id === 'more' ? 'name' : 'home';
+    S.note = id === 'more' ? app(id).name + ' is off Home. OK puts it back.' : app(id).name + ' is in More. OK puts it back on Home.';
+  }
+  function editorToMore(t, id) {
+    if (id === 'more') { editorAdd(t, id); return; }
+    if (!toMore(id)) return;
+    t.f.j = otherList(t).indexOf(id); t.f.op = 'name'; rememberOther(t);
+    S.note = app(id).name + ' is in More, position ' + (t.f.j + 1) + '.';
+  }
+  function morePlace(t) {
+    var L = t.liftedMore;
+    begin();
+    if (same(L.order, otherGroups().more)) { t.liftedMore = null; return; }
+    if (!moreReorder(L.order.slice(), L.id, L.snap)) return;
+    t.liftedMore = null;
+    S.note = app(L.id).name + ' moved to position ' + (t.f.j + 1) + ' in More.';
   }
   function editorAdd(t, id) {
     rememberOther(t);
-    if (!homeAdd(id)) return;
-    var remaining = otherList(), at = clamp(t.otherReturn.index, 0, Math.max(0, remaining.length - 1));
+    if (!toHome(id)) return;
+    var remaining = otherList(t), at = clamp(t.otherReturn.index, 0, Math.max(0, remaining.length - 1));
     t.otherReturn.id = remaining[at] || null; t.otherReturn.index = at;
     t.f.zone = 'home'; t.f.i = S.c.home.indexOf(id); t.f.part = 'remove';
     S.note = app(id).name + ' is on Home, position ' + (t.f.i + 1) + '.';
@@ -1610,7 +1660,7 @@
     },
     editor: function () {
       return '<h2 class="s-title">Apps on Home</h2><p class="s-sub" data-slot="sub"></p><div class="s-head" data-slot="head"></div>'
-        + '<p class="s-label z-home" data-slot="lh"></p><p class="s-label z-other">Not on Home</p>'
+        + '<p class="s-label z-home" data-slot="lh"></p><p class="s-label z-other">More</p>'
         + '<div class="ed-home" data-slot="home"></div><div class="ed-order-break" data-slot="break">Then scroll</div><div class="ed-other-view" data-slot="ov"><div class="ed-other" data-slot="other"></div></div><div class="ed-origin" data-slot="origin"></div>'
         + '<div class="row-cue editor-before" data-slot="otherBefore" aria-hidden="true">' + icon('up') + '</div><div class="row-cue editor-after" data-slot="otherAfter" aria-hidden="true">' + icon('down') + '</div>';
     },
@@ -1681,10 +1731,10 @@
       el.after.className = 'row-cue grid-after' + (rows - t.top > vis ? ' is-on' : '');
     },
     editor: function (t, el) {
-      var f = t.f, H = t.lifted ? t.lifted.order : S.c.home, O = otherGroups(), list = O.recent.concat(O.rest), full = S.c.home.length >= CAP;
+      var f = t.f, H = t.lifted ? t.lifted.order : S.c.home, O = otherGroups(), M = t.liftedMore ? t.liftedMore.order : O.more, list = M.concat(O.rest), full = S.c.home.length >= CAP;
       var entries = [], ys = [], y = 0, yf, minTop, maxTop = 0, rowEnd, before = false, afterRows = false;
       var hint = catalog.error ? catalog.error : catalog.loading ? 'Loading installed apps…' : f.zone === 'head' && f.h === 0 ? undoCaption() : f.zone === 'home' && f.part === 'remove' ? (H.length <= 1 ? LAST : app(H[f.i]).name + ' stays installed.') : '';
-      setHTML(el.sub, editStatus(hint, t.lifted ? 'Moving ' + app(t.lifted.id).name + '. OK places it, Back puts it back.' : ''));
+      setHTML(el.sub, editStatus(hint, t.lifted ? 'Moving ' + app(t.lifted.id).name + '. OK places it, Back puts it back.' : t.liftedMore ? 'Moving ' + app(t.liftedMore.id).name + ' in More. OK places it, Back puts it back.' : ''));
       setHTML(el.head, headButtons([['undo', 'Undo', S.undo.length ? '' : 'is-idle', 'undo'], ['done', 'Done', '', 'check']], f.zone === 'head' ? f.h : -1, 'editor'));
       el.head.className = 's-head' + (f.zone === 'head' ? ' is-awake' : '');
       setHTML(el.lh, 'On Home <span class="s-count">' + S.c.home.length + ' of ' + CAP + '</span>');
@@ -1699,19 +1749,19 @@
         row.querySelector('.er-num').textContent = String(i + 1);
         row.firstChild.className = 'er-name' + (here && (f.part === 'name' || lifted) ? ' is-focus' : '');
         row.lastChild.className = 'er-rm' + (here && f.part === 'remove' && !lifted ? ' is-focus' : '') + (H.length <= 1 ? ' is-limit' : '');
-        row.lastChild.firstChild.textContent = H.length <= 1 ? LAST : 'Remove from Home';
+        row.lastChild.firstChild.textContent = H.length <= 1 ? LAST : it.id === 'more' ? 'Remove from Home' : 'Move to More';
         attrs(row.firstChild, 'name', i, 'editor.move.' + it.id);
         attrs(row.lastChild, 'remove', i, 'editor.remove.' + it.id);
       });
       el.origin.className = 'ed-origin' + (t.lifted && t.lifted.from !== f.i ? ' is-on' : '');
       if (t.lifted) el.origin.style.transform = 'translate3d(0,' + (264 + editorHomeY(t.lifted.from) + 16) + 'px,0)';
 
-      if (O.recent.length) { entries.push({ key: 'sep-recent', sep: 'Recently removed', y: y }); y += ED_SEP; }
-      O.recent.forEach(function (id) { entries.push({ key: id, id: id, y: y }); ys.push(y); y += ED_ROW; });
-      if (O.recent.length && O.rest.length) { entries.push({ key: 'sep-rest', sep: 'Other installed apps', y: y }); y += ED_SEP; }
+      M.forEach(function (id) { entries.push({ key: id, id: id, y: y, more: true }); ys.push(y); y += ED_ROW; });
+      if (!M.length) { entries.push({ key: 'sep-empty', sep: 'Nothing in More yet', y: y }); y += ED_SEP; }
+      if (O.rest.length) { entries.push({ key: 'sep-rest', sep: 'Other installed apps', y: y }); y += ED_SEP; }
       O.rest.forEach(function (id) { entries.push({ key: id, id: id, y: y }); ys.push(y); y += ED_ROW; });
       if (f.zone === 'other' && ys.length) {
-        yf = ys[f.j] - (O.recent.length && (f.j === 0 || f.j === O.recent.length) ? ED_SEP : 0);
+        yf = ys[f.j] - (f.j === M.length ? ED_SEP : 0);
         if (yf < t.top) t.top = yf;
         if (ys[f.j] + 72 > t.top + ED_VIEW) {
           minTop = ys[f.j] + 72 - ED_VIEW;
@@ -1728,11 +1778,14 @@
         before = before || it.y < t.top; afterRows = afterRows || rowEnd > t.top + ED_VIEW;
         if (it.sep) { setContent(row, 'sep|' + it.sep, function () { return esc(it.sep); }); row.className = 'eo-sep'; return; }
         j = list.indexOf(it.id); focus = f.zone === 'other' && j === f.j; a = app(it.id);
-        setContent(row, it.id, function () { return '<span class="panel-content">' + smallMark(a) + '<span class="eo-text">' + esc(a.name) + '</span><span class="eo-verb"></span></span>'; });
-        setHTML(row.querySelector('.eo-verb'), focus ? '<span class="verb' + (full ? ' is-off' : '') + '">' + (full ? 'Home is full' : 'Add to Home') + '</span>' : '');
-        row.className = 'eo' + (focus ? ' is-focus' : '');
+        var lifted = !!t.liftedMore && it.more && j === f.j, verb = focus && !lifted, toHomeVerb = it.more || it.id === 'more';
+        setContent(row, it.id + '|' + (it.more ? 'm' : 'o'), function () { return '<span class="panel-content">' + (it.more ? '<span class="er-num"></span>' : '') + smallMark(a) + '<span class="eo-text">' + esc(a.name) + '</span>' + (it.more ? '<span class="er-move">' + icon('updown') + '</span>' : '') + '<span class="eo-verb"></span></span>'; });
+        if (it.more) row.querySelector('.er-num').textContent = String(j + 1);
+        setHTML(row.querySelector('.eo-verb'), verb ? '<span class="verb' + (toHomeVerb && full ? ' is-off' : '') + (it.more && f.op === 'home' ? ' is-focus' : '') + '"' + (it.more ? ' data-z="tohome" data-i="' + j + '" data-action="editor.add.' + esc(it.id) + '"' : '') + '>' + (toHomeVerb ? (full ? 'Home is full' : 'Add to Home') : 'Add to More') + '</span>' : '');
+        row.className = 'eo' + (it.more ? ' is-more' : '') + (focus && (!it.more || f.op !== 'home' || lifted) ? ' is-focus' : '') + (lifted ? ' is-lifted' : '');
+        row.style.transform = 'translate3d(' + (lifted ? 16 : 0) + 'px,' + it.y + 'px,0)';
         row.setAttribute('role', 'button');
-        attrs(row, 'other', j, 'editor.add.' + it.id);
+        attrs(row, 'other', j, (it.more ? 'editor.more.move.' : it.id === 'more' ? 'editor.add.' : 'editor.more.add.') + it.id);
       });
       el.other.style.transform = 'translate3d(0,' + (-t.top) + 'px,0)';
       el.ov.className = 'ed-other-view';

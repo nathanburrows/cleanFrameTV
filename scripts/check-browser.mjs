@@ -4,7 +4,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { openPreview, root } from './browser.mjs';
 
 const KEY = 'cleanframe.home.v1';
-const PRIMARY = ['netflix', 'disneyplus', 'hulu', 'primevideo', 'plex', 'paramountplus', 'youtube', 'appletv-input', 'peacock', 'more'];
+const PRIMARY = ['netflix', 'disneyplus', 'hulu', 'primevideo', 'plex', 'appletv-input', 'more'];
 const IDS = ['org.tizen.netflix-app', 'MCmYXNxgcu.DisneyPlus', '9Ur5IzDKqV.TizenYouTube', 'LBUAQX1exg.Hulu', 'org.tizen.primevideo', 'rJyOSqC6Up.CBSAllAccess', 'gzcc4LRFBF.Peacock', 'kIciSQlYEM.plex', 'com.samsung.tv.aria-video'];
 const NAMES = ['Netflix', 'Disney+', 'YouTube', 'Hulu', 'Prime Video', 'Paramount+', 'Peacock', 'Plex', 'Apple TV'];
 const EXTRA = 'AbCdEf1234.FamilyApp', SPOTIFY = 'rJeHak5zRg.Spotify';
@@ -459,9 +459,9 @@ try {
     await scene('home'); await act('home.app.more');
     await current.waitForFunction(() => !ShoreQA.state().catalog.loading);
     const more = await current.locator('[data-action^="apps.open."] .label').allTextContents();
-    check('More gallery shows Home apps, then installed extras', same(more, ['Netflix', 'Disney+', 'Hulu', 'Prime Video', 'Plex', 'Paramount+', 'YouTube', 'Apple TV', 'Peacock', 'Spotify', 'Apple TV app']), more);
+    check('More gallery shows Home apps, then installed extras', same(more, ['Netflix', 'Disney+', 'Hulu', 'Prime Video', 'Plex', 'Apple TV', 'Spotify', 'Apple TV app', 'Peacock', 'Paramount+', 'YouTube']), more);
     check('More opens focused on the first extra', (await state()).focusAction === 'apps.open.spotify', (await state()).focusAction);
-    await nav('up'); check('Up reaches the Home section', (await state()).focusAction === 'apps.open.paramountplus', (await state()).focusAction);
+    await nav('up'); check('Up reaches the Home section', (await state()).focusAction === 'apps.open.appletv-input', (await state()).focusAction);
     await nav('up', 'up'); check('Up from the top row reaches the on-screen Back', (await state()).focusAction === 'apps.back', (await state()).focusAction);
     await nav('ok'); check('On-screen Back closes More', (await call('where')).view === 'home');
     await act('home.app.more'); await current.waitForFunction(() => !ShoreQA.state().catalog.loading);
@@ -562,8 +562,14 @@ try {
     await act('editor.move.netflix'); await nav('down', 'ok');
     const moved = start.slice(), at = start.indexOf('netflix'); [moved[at], moved[at + 1]] = [moved[at + 1], moved[at]];
     check('Placed move persists immediately', same((await stored()).dock, moved));
-    await act('editor.add.' + EXTRA); check('Ten-tile cap prevents addition', (await state()).dock.length === 10 && !(await state()).dock.includes(EXTRA));
-    await remove('plex'); await act('editor.add.' + EXTRA);
+    await act('editor.more.add.' + EXTRA);
+    check('Other app joins the end of More', (await stored()).more.at(-1) === EXTRA, (await stored()).more);
+    for (const id of ['spotify', 'peacock', 'youtube']) { await act('editor.more.move.' + id); await nav('back', 'right', 'ok'); }
+    check('More apps can be added to Home', (await state()).dock.length === 10, (await state()).dock);
+    await act('editor.more.move.' + EXTRA); await nav('back', 'right', 'ok'); check('Ten-tile cap prevents addition', (await state()).dock.length === 10 && !(await state()).dock.includes(EXTRA));
+    await remove('plex');
+    check('Move to More keeps Plex in the More list', (await stored()).more.includes('plex') && !(await stored()).dock.includes('plex'));
+    await act('editor.more.move.' + EXTRA); await nav('back', 'right', 'ok');
     check('Native app can be pinned with stable ID', (await stored()).dock.includes(EXTRA) && (await state()).dock.length === 10);
     check('Native pin retains readable metadata for failed discovery', (await stored()).appRecords.some(a => a.id === EXTRA && a.name === UNSAFE_NAME));
     await current.reload(); await ready(); check('Native pin survives reload', (await state()).dock.includes(EXTRA));
@@ -1066,7 +1072,7 @@ try {
   await run('Physical-key repeats and Back hierarchy', async () => {
     await page(); await editor(); await remove('netflix');
     await current.keyboard.down('Enter'); await current.keyboard.down('Enter');
-    check('Held OK restores once without removing again', (await state()).dock.includes('netflix') && (await state()).dock.length === 10);
+    check('Held OK restores once without removing again', (await state()).dock.includes('netflix') && (await state()).dock.length === PRIMARY.length);
     await current.keyboard.up('Enter');
     await current.keyboard.down('Escape'); await current.keyboard.down('Escape');
     check('Held Back closes one layer only', (await call('where')).view === 'settings' && (await state()).focusAction === 'settings.editor');

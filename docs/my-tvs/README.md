@@ -53,9 +53,11 @@ Every TV starts with the same Home, so nobody has to set it up with the remote:
 
 | Position | Tile | What it does |
 | --- | --- | --- |
-| 1–8 | Netflix · Disney+ · YouTube · Hulu · Prime Video · Paramount+ · Peacock · Plex | Opens the app |
-| 9 | Apple TV | Switches to the Apple TV box's HDMI input. The first press asks which input it's on and remembers it. Change it in **Settings → Samsung → Apple TV input** |
-| 10 | **+ More** | Opens a panel with the extras: Spotify and the Samsung Apple TV app (only those installed on that TV) |
+| 1–5 | Netflix · Disney+ · Hulu · Prime Video · Plex | Opens the app |
+| 6 | Apple TV | Switches to the Apple TV box's HDMI input. The first press asks which input it's on and remembers it. Change it in **Settings → Samsung → Apple TV input** |
+| 7 | **+ More** | Opens a gallery: the Home apps on top, then a **More** bar with Spotify · Apple TV app · Peacock · Paramount+ · YouTube (only those installed on that TV). It opens scrolled to More; press Up for the Home apps |
+
+**Settings → Apps on Home** manages both lists. On Home rows: OK picks up to reorder, Right → **Move to More**. More rows: OK picks up to reorder, Right → **Add to Home**. Below More, **Other installed apps**: OK adds the app to More. Apps in neither list only appear under All apps. Home holds up to ten tiles.
 
 Removed from upstream's catalogue: Stremio, ABC iview, SBS On Demand and Apple Music. Home now holds ten tiles, including More.
 
