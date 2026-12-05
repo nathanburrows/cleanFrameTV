@@ -748,7 +748,9 @@
   /* ---------- B: two-zone Home editor ---------- */
   function otherGroups() {
     var rec = S.c.recent.filter(function (id) { return !onHome(id) && app(id); });
-    return { recent: rec, rest: VIRTUAL.concat(ALPHA).filter(function (id) { return !onHome(id) && rec.indexOf(id) < 0; }) };
+    /* Without a TV catalogue (browser preview or a failed read), offer the family catalogue so it can still be arranged. */
+    var pool = catalog.loaded ? VIRTUAL.concat(ALPHA) : VIRTUAL.concat(PRIMARY.filter(function (id) { return VIRTUAL.indexOf(id) < 0; }));
+    return { recent: rec, rest: pool.filter(function (id) { return !onHome(id) && rec.indexOf(id) < 0; }) };
   }
   function otherList() { var o = otherGroups(); return o.recent.concat(o.rest); }
   function editorCut() { return 5; }
