@@ -483,7 +483,14 @@ try {
     check('HDMI tile shows the last chosen device after reload', (await tileLabel()).includes('PlayStation 5'), await tileLabel());
     await act('home.app.hdmi'); await current.waitForSelector('[data-action="input.2"]');
     check('HDMI tile always offers the picker', (await current.evaluate(() => __tv.calls.filter(c => c.method === 'setSource').length)) === 0);
+    await act('inputs.names'); await current.waitForSelector('[data-action="names.2"]');
+    await act('names.2'); await act('name.appletv');
+    check('Family name for a port is saved', same((await stored()).inputNames, { 2: 'appletv' }), (await stored()).inputNames);
+    await nav('back'); await current.waitForSelector('[data-action="input.2"]');
+    const named = await current.locator('[data-action="input.2"]').innerText();
+    check('Family name overrides the TV-reported name in the picker', /Apple TV/.test(named) && !/PlayStation/.test(named), named);
     await nav('back'); check('Picker Back returns Home', (await call('where')).view === 'home');
+    check('HDMI tile uses the family name for the last chosen port', (await tileLabel()).includes('Apple TV'), await tileLabel());
     await current.close();
     await page({ seed: baseline({ dock: ['netflix', 'appletv-input'], lastApp: 'netflix' }) });
     check('Saved Apple TV tile migrates to the HDMI Source tile', same((await state()).dock, ['netflix', 'hdmi']), (await state()).dock);

@@ -362,20 +362,39 @@
       font: pick(modern.font, LOOK_VALUES.font, 'manrope'), wall: wall(modern.wall || s.wallpaper) ? modern.wall || s.wallpaper : WALLS[0].id,
       home: h, recent: recent, more: more, lastApp: h.indexOf(s.lastApp) >= 0 ? s.lastApp : h[0],
       mode: pick(s.mode, MODES.map(function (m) { return m.id; }), 'fixed'),
-      hdmiLast: cleanHdmi(s.hdmiLast)
+      hdmiLast: cleanHdmi(s.hdmiLast), inputNames: cleanNames(s.inputNames)
     };
   }
   var HDMI_BRANDS = ['appletv', 'playstation', 'gamepad', 'nintendoswitch', 'xbox'];
+  /* Names the family can give each HDMI port when the TV reports none. */
+  var DEVICE_TYPES = [
+    { id: 'appletv', name: 'Apple TV', brand: 'appletv' }, { id: 'playstation', name: 'PlayStation', brand: 'playstation' },
+    { id: 'nintendoswitch', name: 'Nintendo Switch', brand: 'nintendoswitch' }, { id: 'xbox', name: 'Xbox', brand: 'xbox' },
+    { id: 'cable', name: 'Cable box', brand: 'hdmi' }, { id: 'stick', name: 'Streaming stick', brand: 'hdmi' }
+  ];
+  function deviceType(id) { for (var i = 0; i < DEVICE_TYPES.length; i++) if (DEVICE_TYPES[i].id === id) return DEVICE_TYPES[i]; return null; }
+  function markFor(brand) { return MARKS.indexOf(brand) >= 0 ? brand : brand === 'nintendoswitch' || brand === 'xbox' ? 'gamepad' : 'hdmi'; }
+  function cleanNames(v) {
+    var out = {};
+    if (v && typeof v === 'object' && !Array.isArray(v)) Object.keys(v).forEach(function (k) { if (/^\d{1,2}$/.test(k) && +k < 64 && deviceType(v[k])) out[k] = v[k]; });
+    return out;
+  }
+  /* A family name wins over a TV-reported name; otherwise the port number stands alone. */
+  function inputIdentity(port, device, brand) {
+    var named = S.c && S.c.inputNames && deviceType(S.c.inputNames[String(port)]);
+    if (named) return { device: named.name, brand: named.brand };
+    return { device: device || '', brand: device ? brand || '' : '' };
+  }
   function cleanHdmi(v) {
     if (!v || typeof v !== 'object' || typeof v.port !== 'number' || v.port < 0 || v.port > 63 || Math.floor(v.port) !== v.port) return null;
     return { port: v.port, device: typeof v.device === 'string' ? v.device.slice(0, 40) : '', brand: HDMI_BRANDS.indexOf(v.brand) >= 0 ? v.brand : '' };
   }
   /* The HDMI tile shows the last chosen device when the TV named it; otherwise "HDMI Source". */
   function syncHdmi() {
-    var a = app('hdmi'), last = S.c && S.c.hdmiLast;
+    var a = app('hdmi'), last = S.c && S.c.hdmiLast, id = last ? inputIdentity(last.port, last.device, last.brand) : null;
     if (!a) return;
-    a.name = last && last.device ? last.device : 'HDMI Source';
-    a.brand = last && last.device && last.brand ? (MARKS.indexOf(last.brand) >= 0 ? last.brand : 'gamepad') : 'hdmi';
+    a.name = id && id.device ? id.device : 'HDMI Source';
+    a.brand = id && id.device ? markFor(id.brand) : 'hdmi';
   }
   function serialise(c) {
     var out = {};
@@ -400,7 +419,7 @@
   }
   function clearSession() { S.undo = []; S.removedAt = {}; S.note = null; S.err = null; }
   function begin() { S.note = null; }
-  function next(home, recent) { var c = lookOf(S.c); c.home = home; c.recent = recent; c.lastApp = S.c.lastApp; c.mode = S.c.mode; c.hdmiLast = S.c.hdmiLast; c.more = (S.c.more || []).slice(); return c; }
+  function next(home, recent) { var c = lookOf(S.c); c.home = home; c.recent = recent; c.lastApp = S.c.lastApp; c.mode = S.c.mode; c.hdmiLast = S.c.hdmiLast; c.inputNames = S.c.inputNames || {}; c.more = (S.c.more || []).slice(); return c; }
   function snap() { return { home: S.c.home.slice(), recent: S.c.recent.slice(), more: S.c.more.slice() }; }
   function pushRecent(list, id) { return [id].concat(without(list, id)).slice(0, 5); }
   function write(c, label) {
@@ -515,7 +534,7 @@
   function launchInput() { openInputs(true); }
   function rememberHdmi(input) {
     var c = next(S.c.home.slice(), S.c.recent.slice());
-    c.hdmiLast = { port: input.number, device: input.device || '', brand: input.brand || '' };
+    c.hdmiLast = { port: input.number, device: input.device || '', brand: input.brand || '' };  // TV-reported; family names apply in syncHdmi
     if (S.c.hdmiLast && same(c.hdmiLast, S.c.hdmiLast)) return;
     write(c, 'HDMI source');
   }
@@ -976,7 +995,7 @@
     if (id === 'editor') openEditor('settings');
     else openAppearance(id);
   }
-  var DETAIL_NAMES = { background: 'Background', layout: 'Layout', typography: 'Typography', focus: 'Focus', rotation: 'Rotation', samsung: 'Samsung', inputs: 'Inputs' };
+  var DETAIL_NAMES = { background: 'Background', layout: 'Layout', typography: 'Typography', focus: 'Focus', rotation: 'Rotation', samsung: 'Samsung', inputs: 'Inputs', names: 'HDMI names', name: 'Choose a device' };
   function choice(axis, value, disabled) {
     return { action: axis === 'mode' ? 'rotation.' + value : 'choice.' + axis + '.' + value, axis: axis, value: value, disabled: !!disabled,
       label: axis === 'font' ? FONTS[value].name : axis === 'mode' ? MODES.filter(function (m) { return m.id === value; })[0].name : value === 'both' ? 'Both' : VALUE_NAMES[value] };
@@ -985,9 +1004,18 @@
     var flat = S.c.bg !== 'photo', inactive = !materialApplies();
     function options(axis, values, disabled) { return values.map(function (value) { return choice(axis, value, disabled); }); }
     if (t.group === 'inputs') return [{ id: 'inputs', title: t.assign ? 'Choose an HDMI source' : '', items: t.inputs.length ? t.inputs.map(function (input) {
-      return { action: 'input.' + input.number, label: input.device || input.name, description: (input.device ? input.name + ' · ' : '') + (input.active ? 'Active' : input.connected ? 'Connected' : 'Disconnected — may be asleep') };
+      var id = inputIdentity(input.number, input.device, input.brand);
+      return { action: 'input.' + input.number, label: id.device || input.name, icon: id.device ? markFor(id.brand) : 'hdmi', description: (id.device ? input.name + ' · ' : '') + (input.active ? 'Active' : input.connected ? 'Connected' : 'Disconnected — may be asleep') };
     }) : [{ action: 'inputs.retry', label: t.loading ? 'Loading inputs…' : 'Try again', disabled: t.loading }],
-      reason: t.inputError || (!t.loading && !t.inputs.length ? 'No HDMI inputs were reported by this TV.' : '') }];
+      reason: t.inputError || (!t.loading && !t.inputs.length ? 'No HDMI inputs were reported by this TV.' : '') },
+      { id: 'inputnames', title: '', items: [{ action: 'inputs.names', label: 'Name HDMI inputs', icon: 'hdmi', description: 'Choose a device and icon for each input' }] }];
+    if (t.group === 'names') return [{ id: 'names', title: 'Name each HDMI input', items: namePorts(t).length ? namePorts(t).map(function (port) {
+      var named = deviceType(S.c.inputNames[String(port)]);
+      return { action: 'names.' + port, label: 'HDMI ' + port, icon: named ? markFor(named.brand) : 'hdmi', description: named ? named.name : 'Not named' };
+    }) : [{ action: 'names.none', label: t.loading ? 'Loading inputs…' : 'No HDMI inputs were reported by this TV.', disabled: true }], reason: t.preview ? 'Preview: on the TV this lists its actual HDMI inputs.' : '' }];
+    if (t.group === 'name') return [{ id: 'name', title: 'HDMI ' + t.port, items: DEVICE_TYPES.map(function (d) {
+      return { action: 'name.' + d.id, label: d.name, icon: markFor(d.brand), checked: S.c.inputNames[String(t.port)] === d.id };
+    }).concat([{ action: 'name.none', label: 'No name', description: 'Show HDMI ' + t.port, icon: 'hdmi', checked: !S.c.inputNames[String(t.port)] }]) }];
     if (t.group === 'background') return [
       { id: 'bg', title: 'Background type', items: options('bg', ['photo', 'light', 'dark']) },
       { id: 'wall', title: 'Wallpaper', items: [{ action: 'background.wallpaper', label: wall(S.c.wall).name, thumbnail: true, disabled: flat }] },
@@ -1009,11 +1037,15 @@
     return [{ id: 'samsung', title: '', items: [
       { action: 'samsung.home', label: 'Samsung Home', description: 'Open Samsung’s Home screen' },
       { action: 'samsung.settings', label: 'TV settings', description: 'Picture, sound and network settings' },
-      { action: 'samsung.inputs', label: 'Inputs', description: 'Choose an HDMI input' }
+      { action: 'samsung.inputs', label: 'Inputs', description: 'Choose an HDMI input' },
+      { action: 'samsung.names', label: 'Name HDMI inputs', description: 'Choose a device and icon for each input' }
     ] }];
   }
+  function backLabel(t) {
+    return t.group === 'rotation' ? 'Background' : t.group === 'inputs' ? (t.assign ? 'Home' : 'Samsung') : t.group === 'names' ? t.from : t.group === 'name' ? 'HDMI names' : 'Settings';
+  }
   function detailRows(t) {
-    var rows = [[{ action: 'settings.back', label: t.group === 'rotation' ? 'Background' : t.group === 'inputs' ? (t.assign ? 'Home' : 'Samsung') : 'Settings' }]];
+    var rows = [[{ action: 'settings.back', label: backLabel(t) }]];
     detailSections(t).forEach(function (section) {
       var enabled = section.items.filter(function (item) { return !item.disabled; });
       if (section.horizontal && enabled.length) rows.push(enabled);
@@ -1048,8 +1080,27 @@
       t.loading = false; t.inputs = list || []; t.inputError = err ? err.message : null; after();
     });
   }
+  /* Ports to name: the TV's reported inputs; the browser preview, which has none, offers HDMI 1-4. */
+  function namePorts(t) { return t.inputs.length ? t.inputs.map(function (i) { return i.number; }) : t.preview ? [1, 2, 3, 4] : []; }
+  function openNames(from) {
+    openAppearance('names'); var t = top(); t.from = from; t.inputs = []; t.preview = false;
+    t.loading = true;
+    FrameDevice.sources(function (err, list) {
+      if (top() !== t) return;
+      t.loading = false; t.inputs = list || []; t.preview = !!err && !t.inputs.length; after();
+    });
+  }
   function openInputs(assign) {
     openAppearance('inputs'); var t = top(); t.inputs = []; t.assign = !!assign; loadInputs(t);
+  }
+  function nameInput(port, type) {
+    var c = next(S.c.home.slice(), S.c.recent.slice()), names = {};
+    Object.keys(S.c.inputNames).forEach(function (k) { names[k] = S.c.inputNames[k]; });
+    if (type === 'none') delete names[String(port)]; else names[String(port)] = type;
+    c.inputNames = names;
+    if (!write(c, 'Name HDMI ' + port)) return;
+    pop();
+    if (top().group === 'names') top().f.action = 'names.' + port;
   }
   function detailBack() { cancelLook(); S.err = null; pop(); FrameDevice.cancelSource(); }
   function detailOk(t, item) {
@@ -1067,6 +1118,10 @@
     else if (item.action === 'samsung.home') perform('Samsung Home', FrameDevice.home);
     else if (item.action === 'samsung.settings') perform('TV settings', FrameDevice.settings);
     else if (item.action === 'samsung.inputs') openInputs();
+    else if (item.action === 'samsung.names') openNames('Samsung');
+    else if (item.action === 'inputs.names') openNames('Inputs');
+    else if (item.action.indexOf('names.') === 0) { openAppearance('name'); top().port = Number(item.action.slice(6)); top().f.action = 'name.' + (S.c.inputNames[String(top().port)] || 'none'); }
+    else if (item.action.indexOf('name.') === 0) nameInput(t.port, item.action.slice(5));
     else if (item.action === 'inputs.retry') loadInputs(t);
     else if (item.action.indexOf('input.') === 0) perform(item.label, function (done) {
       t.inputs.some(function (input) { if (input.number === Number(item.action.slice(6))) { rememberHdmi(input); return true; } return false; });
@@ -1382,7 +1437,7 @@
     keyed(track, empty ? [] : items, function (el, it, i) {
       var a = it.id ? app(it.id) : null, left = i * g.pitch, focus = tileFocus && i === anchor, sel = tileSel && i === anchor;
       var lifted = hs.lifted && i === anchor, partial = g.broad && (left - off < -1 || left + g.tw - off > g.shelf + 1);
-      setContent(el, it.kind + '|' + (it.id || '') + '|' + (it.id ? dockLabelSize(it.id) : full) + '|' + S.c.bg + '|' + S.c.apps + '|' + homeFont(), function () { return '<span class="tile-content">' + dockTileHtml(it, full) + '</span>'; });
+      setContent(el, it.kind + '|' + (it.id || '') + '|' + (it.id && app(it.id) ? app(it.id).name + '|' + app(it.id).brand + '|' : '') + (it.id ? dockLabelSize(it.id) : full) + '|' + S.c.bg + '|' + S.c.apps + '|' + homeFont(), function () { return '<span class="tile-content">' + dockTileHtml(it, full) + '</span>'; });
       el.className = 'tile k-' + it.kind + (focus ? ' is-focus' : '') + (sel ? ' is-sel' : '') + (lifted ? ' is-lifted' : '') + (partial ? ' is-partial' : '')
         + (a && !a.mark ? ' is-text' : '') + (it.kind === 'add' && full ? ' is-full' : '') + (it.kind === 'app' && S.press === it.id ? ' is-press' : '')
         + (lifted && i === 0 ? ' no-l' : '') + (lifted && i >= ns - 1 ? ' no-r' : '');
@@ -1547,14 +1602,14 @@
     appearanceTitle.textContent = DETAIL_NAMES[t.group];
     var at = detailLocation(t), selected = at.item, error = S.lookError, status = '', hint;
     function command(item, inner, cls) {
-      var applied = item.axis && S.c[item.axis] === item.value;
+      var applied = item.axis ? S.c[item.axis] === item.value : !!item.checked;
       var loading = !!(item.axis && S.pending && S.pending.target[item.axis] === item.value && S.pending.row === item.axis);
       return '<button type="button" tabindex="-1" class="setting-choice' + (cls ? ' ' + cls : '') + (t.f.action === item.action ? ' is-focus' : '') + (item.disabled ? ' is-disabled' : '') + (applied ? ' is-applied' : '') + (loading ? ' is-loading' : '') + '"'
         + (item.axis ? ' role="radio" aria-checked="' + !!applied + '"' : '') + ' aria-label="' + esc(item.axis && item.value === 'both' ? 'Icons and text' : item.label) + '" aria-disabled="' + !!item.disabled + '" aria-busy="' + loading + '"'
         + ' data-z="detail" data-i="0" data-id="' + item.action + '" data-action="' + item.action + '">' + inner
-        + (item.axis ? '<span class="setting-tick" aria-hidden="true">' + (applied ? icon('check') : '') + '</span>' : '') + '</button>';
+        + (item.axis || item.checked !== undefined ? '<span class="setting-tick" aria-hidden="true">' + (applied ? icon('check') : '') + '</span>' : '') + '</button>';
     }
-    setHTML(appearanceBack, command({ action: 'settings.back', label: t.group === 'rotation' ? 'Background' : t.group === 'inputs' ? (t.assign ? 'Home' : 'Samsung') : 'Settings' }, icon('left') + '<span>' + (t.group === 'rotation' ? 'Background' : t.group === 'inputs' ? (t.assign ? 'Home' : 'Samsung') : 'Settings') + '</span>', 'setting-back'));
+    setHTML(appearanceBack, command({ action: 'settings.back', label: backLabel(t) }, icon('left') + '<span>' + esc(backLabel(t)) + '</span>', 'setting-back'));
     setHTML(appearanceRows, detailSections(t).map(function (section) {
       return '<section class="setting-section' + (section.horizontal ? ' is-horizontal' : '') + ' section-' + section.id + '">'
         + (section.title ? '<h3 class="setting-label" id="setting-' + section.id + '">' + section.title + '</h3>' : '')
@@ -1564,9 +1619,10 @@
           if (swatch || item.thumbnail) body += item.value === 'light' || item.value === 'dark'
             ? '<span class="setting-swatch swatch-' + item.value + '" aria-hidden="true"></span>'
             : '<img class="setting-swatch" src="' + WP + S.c.wall + '-thumb.jpg" alt="">';
+          if (item.icon) body += '<span class="setting-mark" aria-hidden="true">' + markHtml(item.icon, 56, 40, 34) + '</span>';
           body += '<span class="setting-copy"><span class="setting-name">' + esc(item.label) + '</span>'
             + (item.description ? '<span class="setting-description">' + esc(item.description) + '</span>' : '') + '</span>';
-          if (!item.axis) body += icon('right', 'setting-forward');
+          if (!item.axis && item.checked === undefined) body += icon('right', 'setting-forward');
           return command(item, body, item.description ? 'has-description' : '');
         }).join('') + '</div>'
         + (section.reason ? '<p class="setting-reason">' + esc(section.reason) + '</p>' : '') + '</section>';
@@ -1577,7 +1633,7 @@
         + command({ action: 'settings.retry', label: 'Try again' }, '<span>Try again</span>', 'setting-retry');
     }
     setHTML(appearanceStatus, status);
-    hint = selected.disabled ? '' : selected.action === 'settings.back' ? 'Return to ' + (t.group === 'rotation' ? 'Background' : t.group === 'inputs' ? (t.assign ? 'Home' : 'Samsung') : 'Settings') : selected.action === 'settings.retry' ? 'Retry this change' : selected.axis ? 'Apply selected setting' : selected.action === 'background.wallpaper' ? 'Choose a wallpaper' : selected.action === 'background.rotation' ? 'Choose a rotation interval' : 'Open on the TV';
+    hint = selected.disabled ? '' : selected.action === 'settings.back' ? 'Return to ' + backLabel(t) : selected.action.indexOf('names.') === 0 ? 'Choose a device' : selected.action.indexOf('name.') === 0 ? 'Use this name' : selected.action === 'inputs.names' || selected.action === 'samsung.names' ? 'Name HDMI inputs' : selected.action === 'settings.retry' ? 'Retry this change' : selected.axis ? 'Apply selected setting' : selected.action === 'background.wallpaper' ? 'Choose a wallpaper' : selected.action === 'background.rotation' ? 'Choose a rotation interval' : 'Open on the TV';
     setHTML(appearanceDesc, hint ? '<span class="remote-key">OK</span><span>' + esc(hint) + '</span>' : '');
   }
   function renderWallpaper(t) {
@@ -1726,7 +1782,7 @@
       t.top = clamp(t.top, 0, Math.max(0, rows - vis));
       keyed(el.grid, items.map(function (id) { return { key: id, id: id }; }), function (tile, it, i) {
         var focus = f.zone === 'grid' && i === f.i;
-        setContent(tile, [it.id, app(it.id).name, onHome(it.id)].join('|'), function () { return gridTileHtml(it.id); });
+        setContent(tile, [it.id, app(it.id).name, app(it.id).brand, onHome(it.id)].join('|'), function () { return gridTileHtml(it.id); });
         tile.className = 'gt' + (focus ? ' is-focus' : '');
         tile.style.transform = 'translate3d(' + ((i % COLS) * GRID_COL) + 'px,' + (Math.floor(i / COLS) * GRID_ROW) + 'px,0)';
         tile.setAttribute('role', 'button'); tile.setAttribute('aria-label', app(it.id).name);
