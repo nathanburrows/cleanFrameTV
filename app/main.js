@@ -13,7 +13,7 @@
   var KEYS = { 37: 'left', 38: 'up', 39: 'right', 40: 'down', 13: 'ok', 27: 'back', 8: 'back', 10009: 'back', 461: 'back' };
   var FULL = 'Home holds ten tiles. Remove one first.', LAST = 'Home needs one app';
 
-  /* Family catalogue. Virtual tiles: 'more' opens the extra-apps panel; 'appletv-input' switches to the Apple TV's HDMI input. */
+  /* Family catalogue. Virtual tiles: 'more' opens the extra-apps panel; 'hdmi' opens the HDMI source picker. */
   var PRIMARY_APPS = [
     { id: 'netflix', name: 'Netflix', mark: true, appId: 'org.tizen.netflix-app' },
     { id: 'disneyplus', name: 'Disney+', mark: true, appId: 'MCmYXNxgcu.DisneyPlus' },
@@ -23,15 +23,15 @@
     { id: 'paramountplus', name: 'Paramount+', mark: true, appId: 'rJyOSqC6Up.CBSAllAccess' },
     { id: 'peacock', name: 'Peacock', mark: false, appId: 'gzcc4LRFBF.Peacock' },
     { id: 'plex', name: 'Plex', mark: true, appId: 'kIciSQlYEM.plex' },
-    { id: 'appletv-input', name: 'Apple TV', mark: true, brand: 'appletv', kind: 'input', appId: 'appletv-input' },
+    { id: 'hdmi', name: 'HDMI Source', mark: true, brand: 'hdmi', kind: 'input', appId: 'hdmi' },
     { id: 'more', name: 'More', mark: true, kind: 'more', appId: 'more' },
     { id: 'spotify', name: 'Spotify', mark: true, appId: 'rJeHak5zRg.Spotify' },
     { id: 'appletv', name: 'Apple TV app', mark: true, appId: 'com.samsung.tv.aria-video' }
   ];
-  var DEFAULT_HOME = ['netflix', 'disneyplus', 'hulu', 'primevideo', 'plex', 'appletv-input', 'more'];
+  var DEFAULT_HOME = ['netflix', 'disneyplus', 'hulu', 'primevideo', 'plex', 'hdmi', 'more'];
   var DEFAULT_MORE = ['spotify', 'appletv', 'peacock', 'paramountplus', 'youtube'];
   var VIRTUAL = PRIMARY_APPS.filter(function (a) { return a.kind; }).map(function (a) { return a.id; });
-  var MARKS = PRIMARY_APPS.filter(function (a) { return a.mark; }).map(function (a) { return a.brand || a.id; }).concat(['hbomax', 'tubi']);
+  var MARKS = PRIMARY_APPS.filter(function (a) { return a.mark; }).map(function (a) { return a.brand || a.id; }).concat(['hbomax', 'tubi', 'playstation', 'gamepad']);
   var PRIMARY = PRIMARY_APPS.map(function (a) { return a.id; }), APPS = PRIMARY_APPS.slice(), ALPHA = [];
   var WALLS = window.CleanFrameWallpapers || [{ id: 'misty', name: 'Misty coast', tone: 'light', ut: { tr: 'mist', br: 'mist' }, frostVeil: .20 }];
   var ADAPTIVE_INK = window.CleanFrameAdaptiveInk || {};
@@ -342,13 +342,14 @@
       APPS.push({ id: a.id, appId: a.appId, name: a.name.slice(0, 160), brand: ['hbomax', 'spotify', 'tubi'].indexOf(a.brand) >= 0 ? a.brand : '', mark: ['hbomax', 'spotify', 'tubi'].indexOf(a.brand) >= 0, icon: safeIcon(a.icon) });
     });
     (Array.isArray(s.home) ? s.home : Array.isArray(s.dock) ? s.dock : []).forEach(function (id) {
+      if (id === 'appletv-input') id = 'hdmi';
       if (!safeId(id) || h.indexOf(id) >= 0 || h.length >= CAP) return;
       if (!app(id) && id.indexOf('.') > 0) APPS.push({ id: id, appId: id, name: id.split('.').pop(), mark: false });
       if (app(id)) h.push(id);
     });
     if (!h.length) h = DEFAULT_HOME.slice();
     var more = [];
-    (Array.isArray(s.more) ? s.more : DEFAULT_MORE).forEach(function (id) { if (safeId(id) && id !== 'more' && app(id) && h.indexOf(id) < 0 && more.indexOf(id) < 0 && more.length < 30) more.push(id); });
+    (Array.isArray(s.more) ? s.more : DEFAULT_MORE).forEach(function (id) { if (id === 'appletv-input') id = 'hdmi'; if (safeId(id) && id !== 'more' && app(id) && h.indexOf(id) < 0 && more.indexOf(id) < 0 && more.length < 30) more.push(id); });
     (Array.isArray(s.recent) ? s.recent : []).forEach(function (id) { if (safeId(id) && app(id) && h.indexOf(id) < 0 && recent.indexOf(id) < 0 && recent.length < 5) recent.push(id); });
     return {
       bg: pick(modern.bg, LOOK_VALUES.bg, legacyList ? 'dark' : 'photo'), layout: pick(modern.layout, LOOK_VALUES.layout, legacyList ? 'list' : 'dock'),
@@ -357,8 +358,20 @@
       font: pick(modern.font, LOOK_VALUES.font, 'manrope'), wall: wall(modern.wall || s.wallpaper) ? modern.wall || s.wallpaper : WALLS[0].id,
       home: h, recent: recent, more: more, lastApp: h.indexOf(s.lastApp) >= 0 ? s.lastApp : h[0],
       mode: pick(s.mode, MODES.map(function (m) { return m.id; }), 'fixed'),
-      inputPort: typeof s.inputPort === 'number' && s.inputPort >= 0 && s.inputPort < 64 && Math.floor(s.inputPort) === s.inputPort ? s.inputPort : null
+      hdmiLast: cleanHdmi(s.hdmiLast)
     };
+  }
+  var HDMI_BRANDS = ['appletv', 'playstation', 'gamepad'];
+  function cleanHdmi(v) {
+    if (!v || typeof v !== 'object' || typeof v.port !== 'number' || v.port < 0 || v.port > 63 || Math.floor(v.port) !== v.port) return null;
+    return { port: v.port, device: typeof v.device === 'string' ? v.device.slice(0, 40) : '', brand: HDMI_BRANDS.indexOf(v.brand) >= 0 ? v.brand : '' };
+  }
+  /* The HDMI tile shows the last chosen device when the TV named it; otherwise "HDMI Source". */
+  function syncHdmi() {
+    var a = app('hdmi'), last = S.c && S.c.hdmiLast;
+    if (!a) return;
+    a.name = last && last.device ? last.device : 'HDMI Source';
+    a.brand = last && last.device && last.brand ? last.brand : 'hdmi';
   }
   function serialise(c) {
     var out = {};
@@ -379,17 +392,18 @@
     if (saved && initial.mode === 'open') initial.wall = WALLS[(wallIndex(initial.wall) + 1) % WALLS.length].id;
     // Keep the old schema keys alongside the builder values for in-place updates.
     try { localStorage.setItem(KEY, JSON.stringify(serialise(initial))); S.c = initial; storageOk = true; } catch (e) { storageOk = false; }
+    syncHdmi();
   }
   function clearSession() { S.undo = []; S.removedAt = {}; S.note = null; S.err = null; }
   function begin() { S.note = null; }
-  function next(home, recent) { var c = lookOf(S.c); c.home = home; c.recent = recent; c.lastApp = S.c.lastApp; c.mode = S.c.mode; c.inputPort = S.c.inputPort; c.more = (S.c.more || []).slice(); return c; }
+  function next(home, recent) { var c = lookOf(S.c); c.home = home; c.recent = recent; c.lastApp = S.c.lastApp; c.mode = S.c.mode; c.hdmiLast = S.c.hdmiLast; c.more = (S.c.more || []).slice(); return c; }
   function snap() { return { home: S.c.home.slice(), recent: S.c.recent.slice(), more: S.c.more.slice() }; }
   function pushRecent(list, id) { return [id].concat(without(list, id)).slice(0, 5); }
   function write(c, label) {
     try { localStorage.setItem(KEY, JSON.stringify(serialise(c))); }
     catch (e) { storageOk = false; S.failed++; S.err = label; log('Not saved: ' + label); return false; }
     if (c.wall !== S.c.wall || c.mode !== S.c.mode) resetRotation();
-    storageOk = true; S.c = c; S.writes++; S.err = null; log('Saved: ' + label);
+    storageOk = true; S.c = c; S.writes++; S.err = null; syncHdmi(); log('Saved: ' + label);
     return true;
   }
   function errText(lifted) {
@@ -489,26 +503,17 @@
     var a = app(id), c;
     if (!a || busy) return;
     if (a.kind === 'more') { openMore(); return; }
-    if (a.kind === 'input') { launchInput(a); return; }
+    if (a.kind === 'input') { launchInput(); return; }
     if (S.c.home.indexOf(id) >= 0) { c = next(S.c.home.slice(), S.c.recent.slice()); c.lastApp = id; write(c, 'Last app'); }
     S.press = id; S.lastLaunch = a.name;
     perform(a.name, function (done) { FrameDevice.launchApp(a.appId, done); });
   }
-  function launchInput(a) {
-    var port = S.c.inputPort, c;
-    if (port === null) { openInputs(true); return; }
-    if (S.c.home.indexOf(a.id) >= 0) { c = next(S.c.home.slice(), S.c.recent.slice()); c.lastApp = a.id; write(c, 'Last app'); }
-    S.press = a.id; S.lastLaunch = a.name;
-    perform(a.name, function (done) {
-      FrameDevice.setSource(port, function (err) {
-        if (err && !err.cancelled && /no longer available|not available/.test(err.message || '')) err = { message: 'HDMI ' + port + ' is not available.', detail: 'Choose the Apple TV input again in Settings → Samsung → Apple TV input.' };
-        done(err && err.cancelled ? null : err);
-      });
-    });
-  }
-  function setInputPort(port) {
-    var c = next(S.c.home.slice(), S.c.recent.slice()); c.inputPort = port;
-    return write(c, 'Apple TV input');
+  function launchInput() { openInputs(true); }
+  function rememberHdmi(input) {
+    var c = next(S.c.home.slice(), S.c.recent.slice());
+    c.hdmiLast = { port: input.number, device: input.device || '', brand: input.brand || '' };
+    if (S.c.hdmiLast && same(c.hdmiLast, S.c.hdmiLast)) return;
+    write(c, 'HDMI source');
   }
   function refreshCatalog() {
     var request, oldFocus;
@@ -975,8 +980,8 @@
   function detailSections(t) {
     var flat = S.c.bg !== 'photo', inactive = !materialApplies();
     function options(axis, values, disabled) { return values.map(function (value) { return choice(axis, value, disabled); }); }
-    if (t.group === 'inputs') return [{ id: 'inputs', title: t.assign ? 'Which input is the Apple TV on?' : '', items: t.inputs.length ? t.inputs.map(function (input) {
-      return { action: 'input.' + input.number, label: input.name, description: (S.c.inputPort === input.number ? 'Apple TV · ' : '') + (input.active ? 'Active' : input.connected ? 'Connected' : 'Disconnected — may be asleep') };
+    if (t.group === 'inputs') return [{ id: 'inputs', title: t.assign ? 'Choose an HDMI source' : '', items: t.inputs.length ? t.inputs.map(function (input) {
+      return { action: 'input.' + input.number, label: input.device || input.name, description: (input.device ? input.name + ' · ' : '') + (input.active ? 'Active' : input.connected ? 'Connected' : 'Disconnected — may be asleep') };
     }) : [{ action: 'inputs.retry', label: t.loading ? 'Loading inputs…' : 'Try again', disabled: t.loading }],
       reason: t.inputError || (!t.loading && !t.inputs.length ? 'No HDMI inputs were reported by this TV.' : '') }];
     if (t.group === 'background') return [
@@ -1000,12 +1005,11 @@
     return [{ id: 'samsung', title: '', items: [
       { action: 'samsung.home', label: 'Samsung Home', description: 'Open Samsung’s Home screen' },
       { action: 'samsung.settings', label: 'TV settings', description: 'Picture, sound and network settings' },
-      { action: 'samsung.inputs', label: 'Inputs', description: 'Choose an HDMI input' },
-      { action: 'samsung.appletv', label: 'Apple TV input', description: S.c.inputPort === null ? 'Not set. Choose the Apple TV’s HDMI input' : 'HDMI ' + S.c.inputPort + '. Choose to change' }
+      { action: 'samsung.inputs', label: 'Inputs', description: 'Choose an HDMI input' }
     ] }];
   }
   function detailRows(t) {
-    var rows = [[{ action: 'settings.back', label: t.group === 'rotation' ? 'Background' : t.group === 'inputs' ? 'Samsung' : 'Settings' }]];
+    var rows = [[{ action: 'settings.back', label: t.group === 'rotation' ? 'Background' : t.group === 'inputs' ? (t.assign ? 'Home' : 'Samsung') : 'Settings' }]];
     detailSections(t).forEach(function (section) {
       var enabled = section.items.filter(function (item) { return !item.disabled; });
       if (section.horizontal && enabled.length) rows.push(enabled);
@@ -1059,10 +1063,9 @@
     else if (item.action === 'samsung.home') perform('Samsung Home', FrameDevice.home);
     else if (item.action === 'samsung.settings') perform('TV settings', FrameDevice.settings);
     else if (item.action === 'samsung.inputs') openInputs();
-    else if (item.action === 'samsung.appletv') openInputs(true);
     else if (item.action === 'inputs.retry') loadInputs(t);
-    else if (item.action.indexOf('input.') === 0 && t.assign && !setInputPort(Number(item.action.slice(6)))) return;
     else if (item.action.indexOf('input.') === 0) perform(item.label, function (done) {
+      t.inputs.some(function (input) { if (input.number === Number(item.action.slice(6))) { rememberHdmi(input); return true; } return false; });
       FrameDevice.setSource(Number(item.action.slice(6)), function (err) {
         t.refreshInputs = true;
         done(top() === t && !document.hidden && !(err && err.cancelled) ? err : null);
@@ -1547,7 +1550,7 @@
         + ' data-z="detail" data-i="0" data-id="' + item.action + '" data-action="' + item.action + '">' + inner
         + (item.axis ? '<span class="setting-tick" aria-hidden="true">' + (applied ? icon('check') : '') + '</span>' : '') + '</button>';
     }
-    setHTML(appearanceBack, command({ action: 'settings.back', label: t.group === 'rotation' ? 'Background' : t.group === 'inputs' ? 'Samsung' : 'Settings' }, icon('left') + '<span>' + (t.group === 'rotation' ? 'Background' : t.group === 'inputs' ? 'Samsung' : 'Settings') + '</span>', 'setting-back'));
+    setHTML(appearanceBack, command({ action: 'settings.back', label: t.group === 'rotation' ? 'Background' : t.group === 'inputs' ? (t.assign ? 'Home' : 'Samsung') : 'Settings' }, icon('left') + '<span>' + (t.group === 'rotation' ? 'Background' : t.group === 'inputs' ? (t.assign ? 'Home' : 'Samsung') : 'Settings') + '</span>', 'setting-back'));
     setHTML(appearanceRows, detailSections(t).map(function (section) {
       return '<section class="setting-section' + (section.horizontal ? ' is-horizontal' : '') + ' section-' + section.id + '">'
         + (section.title ? '<h3 class="setting-label" id="setting-' + section.id + '">' + section.title + '</h3>' : '')
@@ -1570,7 +1573,7 @@
         + command({ action: 'settings.retry', label: 'Try again' }, '<span>Try again</span>', 'setting-retry');
     }
     setHTML(appearanceStatus, status);
-    hint = selected.disabled ? '' : selected.action === 'settings.back' ? 'Return to ' + (t.group === 'rotation' ? 'Background' : t.group === 'inputs' ? 'Samsung' : 'Settings') : selected.action === 'settings.retry' ? 'Retry this change' : selected.axis ? 'Apply selected setting' : selected.action === 'background.wallpaper' ? 'Choose a wallpaper' : selected.action === 'background.rotation' ? 'Choose a rotation interval' : 'Open on the TV';
+    hint = selected.disabled ? '' : selected.action === 'settings.back' ? 'Return to ' + (t.group === 'rotation' ? 'Background' : t.group === 'inputs' ? (t.assign ? 'Home' : 'Samsung') : 'Settings') : selected.action === 'settings.retry' ? 'Retry this change' : selected.axis ? 'Apply selected setting' : selected.action === 'background.wallpaper' ? 'Choose a wallpaper' : selected.action === 'background.rotation' ? 'Choose a rotation interval' : 'Open on the TV';
     setHTML(appearanceDesc, hint ? '<span class="remote-key">OK</span><span>' + esc(hint) + '</span>' : '');
   }
   function renderWallpaper(t) {

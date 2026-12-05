@@ -38,6 +38,26 @@
     function finish(err, value) { if (finished) return; finished = true; clearTimeout(timer); done(err, value); }
     return finish;
   }
+  /* Samsung's documented VIDEOSOURCE record has only type and number. Some firmware may add a
+     CEC device name; read it defensively and never invent one. */
+  var NAME_FIELDS = ['deviceName', 'cecName', 'name', 'label', 'title'];
+  function deviceName(src) {
+    for (var i = 0; i < NAME_FIELDS.length; i++) {
+      var v = src && src[NAME_FIELDS[i]];
+      if (typeof v === 'string') {
+        v = v.replace(/[\u0000-\u001f]/g, '').trim().slice(0, 40);
+        if (v && !/^hdmi\s*\d*$/i.test(v)) return v;
+      }
+    }
+    return '';
+  }
+  function deviceBrand(name) {
+    if (/apple\s*tv/i.test(name)) return 'appletv';
+    if (/playstation|\bps[345]\b/i.test(name)) return 'playstation';
+    if (/nintendo|switch/i.test(name)) return 'gamepad';
+    if (/xbox/i.test(name)) return 'gamepad';
+    return '';
+  }
   var sourceCancel = null;
   function cancelSource() { if (sourceCancel) sourceCancel(); }
   function sources(done) {
@@ -52,10 +72,11 @@
           if (!src || src.type !== 'HDMI' || typeof src.number !== 'number' || !isFinite(src.number) || src.number < 0 || Math.floor(src.number) !== src.number) return;
           var key = String(src.number), item = byPort[key];
           if (!item) {
-            item = { number: src.number, name: 'HDMI ' + src.number, connected: false, active: !!(active && active.type === 'HDMI' && active.number === src.number), source: src };
+            item = { number: src.number, name: 'HDMI ' + src.number, device: '', brand: '', connected: false, active: !!(active && active.type === 'HDMI' && active.number === src.number), source: src };
             byPort[key] = item; list.push(item);
           }
           if (connected) { item.connected = true; item.source = src; }
+          if (!item.device && deviceName(src)) { item.device = deviceName(src); item.brand = deviceBrand(item.device); }
         }
         if (video && Array.isArray(video.disconnected)) video.disconnected.forEach(function (src) { record(src, false); });
         if (video && Array.isArray(video.connected)) video.connected.forEach(function (src) { record(src, true); });
@@ -140,5 +161,5 @@
       }, function (err) { finish(failure(err)); });
     } catch (err) { finish(failure(err)); }
   }
-  window.FrameDevice = { launch: launch, launchApp: launchApp, art: art, home: home, settings: settings, apps: apps, sources: sources, setSource: setSource, cancelSource: cancelSource };
+  window.FrameDevice = { deviceBrand: deviceBrand, launch: launch, launchApp: launchApp, art: art, home: home, settings: settings, apps: apps, sources: sources, setSource: setSource, cancelSource: cancelSource };
 }());

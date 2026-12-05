@@ -14,5 +14,8 @@
   "home": "CleanFrame original utility outline, 24px grid / 1.6px stroke",
   "paramountplus": "https://raw.githubusercontent.com/simple-icons/simple-icons/4d29a35c954699b389a834aacc97dd6e7e74143c/icons/paramountplus.svg",
   "plex": "https://raw.githubusercontent.com/simple-icons/simple-icons/4d29a35c954699b389a834aacc97dd6e7e74143c/icons/plex.svg",
-  "more": "CleanFrame original utility outline, 24px grid / 1.6px stroke"
+  "more": "CleanFrame original utility outline, 24px grid / 1.6px stroke",
+  "playstation": "https://raw.githubusercontent.com/simple-icons/simple-icons/4d29a35c954699b389a834aacc97dd6e7e74143c/icons/playstation.svg",
+  "hdmi": "CleanFrame original utility outline, 24px grid / 1.6px stroke",
+  "gamepad": "CleanFrame original utility outline, 24px grid / 1.6px stroke (generic controller; used for Nintendo Switch and other consoles)"
 }

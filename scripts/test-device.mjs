@@ -161,3 +161,16 @@ test('unknown and invalid ports cannot be substituted and a newer request cancel
   h.sourceRequests[0].ok(video); assert.equal(h.changes.length, 0);
   h.sourceRequests[1].ok(video); assert.equal(h.changes[0].source.number, 2);
 });
+
+test('HDMI device names are read only when the TV reports them, and never invented', () => {
+  const h = harness(), results = [];
+  h.device.sources((error, list) => results.push({ error, list }));
+  h.sourceRequests[0].ok({ connected: [
+    { type: 'HDMI', number: 1, name: 'PlayStation 5' },
+    { type: 'HDMI', number: 2, deviceName: 'Apple TV' },
+    { type: 'HDMI', number: 3, name: 'HDMI 3' },
+    { type: 'HDMI', number: 4, name: 'Nintendo Switch' }
+  ], disconnected: [{ type: 'HDMI', number: 5 }] });
+  const list = JSON.parse(JSON.stringify(Array.from(results[0].list, i => [i.number, i.device, i.brand])));
+  assert.deepEqual(list, [[1, 'PlayStation 5', 'playstation'], [2, 'Apple TV', 'appletv'], [3, '', ''], [4, 'Nintendo Switch', 'gamepad'], [5, '', '']]);
+});
