@@ -25,11 +25,12 @@
     { id: 'plex', name: 'Plex', mark: true, appId: 'kIciSQlYEM.plex' },
     { id: 'hdmi', name: 'HDMI Source', mark: true, brand: 'hdmi', kind: 'input', appId: 'hdmi' },
     { id: 'more', name: 'More', mark: true, kind: 'more', appId: 'more' },
+    { id: 'airplay', name: 'AirPlay', mark: true, kind: 'help', appId: 'airplay' },
     { id: 'spotify', name: 'Spotify', mark: true, appId: 'rJeHak5zRg.Spotify' },
     { id: 'appletv', name: 'Apple TV app', mark: true, appId: 'com.samsung.tv.aria-video' }
   ];
   var DEFAULT_HOME = ['netflix', 'disneyplus', 'hulu', 'primevideo', 'plex', 'hdmi', 'more'];
-  var DEFAULT_MORE = ['spotify', 'appletv', 'peacock', 'paramountplus', 'youtube'];
+  var DEFAULT_MORE = ['spotify', 'appletv', 'peacock', 'paramountplus', 'youtube', 'airplay'];
   var VIRTUAL = PRIMARY_APPS.filter(function (a) { return a.kind; }).map(function (a) { return a.id; });
   var MARKS = PRIMARY_APPS.filter(function (a) { return a.mark; }).map(function (a) { return a.brand || a.id; }).concat(['hbomax', 'tubi', 'playstation', 'gamepad']).concat((window.CleanFramePrivateIcons || { ids: [] }).ids);
   var PRIMARY = PRIMARY_APPS.map(function (a) { return a.id; }), APPS = PRIMARY_APPS.slice(), ALPHA = [];
@@ -57,7 +58,9 @@
   var VALUE_NAMES = { dark: 'Dark', light: 'Light', photo: 'Photo', list: 'List', dock: 'Dock', type: 'Type', glass: 'Glass', soft: 'Soft', frost: 'Frost', tint: 'Clear tint', icons: 'Icons', both: 'Icons and text', text: 'Text' };
   var UTIL = { art: ['Art Mode', 'art'], apps: ['All apps', 'apps'], arrange: ['Arrange', 'arrange'], settings: ['Settings', 'settings'] };
   var MSG = {
-    leave: { title: 'Leave Home?', line: 'Open Samsung Home?', note: '', actions: [['stay', 'Stay'], ['samsung', 'Samsung Home']] }
+    leave: { title: 'Leave Home?', line: 'Open Samsung Home?', note: '', actions: [['stay', 'Stay'], ['samsung', 'Samsung Home']] },
+    /* AirPlay is received by the TV itself; nothing here can start it, so the tile explains how. */
+    airplay: { title: 'AirPlay to this TV', line: 'On an iPhone, iPad or Mac, open Control Center and choose Screen Mirroring, or tap the AirPlay button in a video, then pick this TV.', note: 'The TV switches over by itself. If it isn’t listed, check Settings → General → Apple AirPlay Settings.', actions: [['back', 'Got it']] }
   };
   var SVG = {
     art: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="9.8" r="1.5"/><path d="m4.5 17.5 4.5-4.5 3 3 2.5-2.5 5 5"/>',
@@ -527,6 +530,7 @@
     if (!a || busy) return;
     if (a.kind === 'more') { openMore(); return; }
     if (a.kind === 'input') { launchInput(); return; }
+    if (a.kind === 'help') { openMessage(a.id); return; }
     if (S.c.home.indexOf(id) >= 0) { c = next(S.c.home.slice(), S.c.recent.slice()); c.lastApp = id; write(c, 'Last app'); }
     S.press = id; S.lastLaunch = a.name;
     perform(a.name, function (done) { FrameDevice.launchApp(a.appId, done); });

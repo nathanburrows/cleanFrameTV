@@ -41,7 +41,7 @@ The Tizen version confirmed over the developer connection (Stage 3 of the setup 
 
 | Room | Model code | Year | Firmware (software version) | Tizen (from SDB) | Level reached | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| TV 1 | QN55LS03BDFXZA | 2022 | | | 0 | Owner-reported working model year |
+| TV 1 | QN55LS03BDFXZA | 2022 | 1720 | | 0 | Owner-reported working model year |
 | | | | | | 0 | |
 | | | | | | 0 | |
 
@@ -55,7 +55,7 @@ Every TV starts with the same Home, so nobody has to set it up with the remote:
 | --- | --- | --- |
 | 1–5 | Netflix · Disney+ · Hulu · Prime Video · Plex | Opens the app |
 | 6 | HDMI Source | Opens a quick picker of the TV's HDMI inputs (Connected, Active or asleep) and switches to the one you choose. If the TV reports a device name (for example Apple TV, PlayStation 5 or Nintendo Switch), the picker shows it, and the tile then shows the last chosen device's name and icon. Samsung's documented API reports only port numbers, so names may not appear; to be checked on the first TV. Either way, **Name HDMI inputs** (in the picker, or Settings → Samsung) lets you give each port a device and icon: Apple TV, PlayStation, Nintendo Switch, Xbox, Cable box or Streaming stick. Your name wins over anything the TV reports |
-| 7 | **+ More** | Opens a gallery: the Home apps on top, then a **More** bar with Spotify · Apple TV app · Peacock · Paramount+ · YouTube (only those installed on that TV). It opens scrolled to More; press Up for the Home apps |
+| 7 | **+ More** | Opens a gallery: the Home apps on top, then a **More** bar with Spotify · Apple TV app · Peacock · Paramount+ · YouTube (only those installed on that TV) · AirPlay (a how-to screen; AirPlay itself is started from the iPhone or Mac). It opens scrolled to More; press Up for the Home apps |
 
 **Console icons (private).** Nintendo Switch and Xbox marks come from a Vecteezy free-licence file and are trademarks, so they live only in git-ignored `.local/brand-icons/` and are added to personal TV builds and the local preview. Public exports use a generic controller icon. When they are present, Settings shows "Console icons: Vecteezy.com" as the licence requires. Keep `.local/brand-icons/` backed up with the certificates.
 

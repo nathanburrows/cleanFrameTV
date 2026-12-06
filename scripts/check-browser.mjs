@@ -459,7 +459,7 @@ try {
     await scene('home'); await act('home.app.more');
     await current.waitForFunction(() => !ShoreQA.state().catalog.loading);
     const more = await current.locator('[data-action^="apps.open."] .label').allTextContents();
-    check('More gallery shows Home apps, then installed extras', same(more, ['Netflix', 'Disney+', 'Hulu', 'Prime Video', 'Plex', 'HDMI Source', 'Spotify', 'Apple TV app', 'Peacock', 'Paramount+', 'YouTube']), more);
+    check('More gallery shows Home apps, then installed extras', same(more, ['Netflix', 'Disney+', 'Hulu', 'Prime Video', 'Plex', 'HDMI Source', 'Spotify', 'Apple TV app', 'Peacock', 'Paramount+', 'YouTube', 'AirPlay']), more);
     check('More opens focused on the first extra', (await state()).focusAction === 'apps.open.spotify', (await state()).focusAction);
     await nav('up'); check('Up reaches the Home section', (await state()).focusAction === 'apps.open.hdmi', (await state()).focusAction);
     await nav('up', 'up'); check('Up from the top row reaches the on-screen Back', (await state()).focusAction === 'apps.back', (await state()).focusAction);
