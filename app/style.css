@@ -379,6 +379,16 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000}
 .msg-line{position:absolute;left:140px;top:420px;max-width:1200px;font-size:36px;line-height:52px;color:var(--ink)}
 .msg-note{position:absolute;left:140px;top:540px;max-width:1200px;font-size:30px;line-height:42px;color:var(--mute)}
 .msg-acts{position:absolute;left:112px;top:660px;display:flex}
+.grid-bars{position:absolute;left:28px;top:0;width:1640px;height:0;transition:transform 220ms var(--ease);will-change:transform}
+.grid-bars[hidden]{display:none}
+.grid-bar-label{position:absolute;left:0;width:1640px;height:104px;display:flex;align-items:center;font-size:30px;line-height:40px;font-weight:600;letter-spacing:-.2px;color:var(--mute)}
+.grid-bar-label::after{content:"";height:1px;flex:1;margin-left:24px;background:var(--line)}
+.am-title{position:absolute;left:140px;top:300px;max-width:1400px;font-size:60px;line-height:72px;font-weight:500;letter-spacing:-1.6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.am-hint{position:absolute;left:140px;top:392px;max-width:1000px;font-size:30px;line-height:40px;font-weight:500;color:var(--mute)}
+.am-acts{position:absolute;left:132px;top:476px;width:620px;display:flex;flex-direction:column}
+.am-acts>*+*{margin-top:8px}
+.am-act{display:flex;align-items:center;height:92px;padding:0 28px;border-radius:24px;font-size:36px;line-height:48px;font-weight:500;letter-spacing:-.4px;color:var(--ink);background:none;border:0;text-align:left}
+.am-act.is-focus{background:var(--plate);box-shadow:var(--plate-edge)}
 
 @media (prefers-reduced-motion:reduce){
   .stage,.stage *{transition:none!important;animation:none!important}
