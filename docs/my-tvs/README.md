@@ -42,10 +42,18 @@ The Tizen version confirmed over the developer connection (Stage 3 of the setup 
 | Room | Model code | Year | Firmware (software version) | Tizen (from SDB) | Level reached | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
 | TV 1 | QN55LS03BDFXZA | 2022 | 1720 | 6.5 (armv7) | **1 ✅** (2026-12-05) | All Level 1 checks pass. Back/Home from an app goes to Samsung Home (expected at Level 1). HDMI device names are not reported to apps (PS5 showed only as "HDMI 1 · Active"), so inputs are named manually. Power-on reopens the last app (Samsung's Autorun Last App) and the PS5 can take over via HDMI-CEC. Debug launch is refused on this TV. A brief date overlay in Art Mode appears from Samsung's own Art Mode too |
-| | | | | | 0 | |
+| TV 2 | QN65LS03DDFXZA | 2024 | 2130.0 | 9 (armv7) | **2 ✅** (2026-12-05) | Level 1 passed, then Level 2 applied and kept (owner-confirmed Home button → CleanFrame). Same generation as the maintainer's reference TV (LS03D / Tizen 9). Native-home prep is per-TV in `.local/native-home/` (git-ignored): firmware guard verified `T-PTMDAKUC-0090-2130.0` from `/etc/prd_info.ini`; helper rebuilt on **net6.0** (TV reports `NETCore.App 6.0.9`); TV 2's **own** snapshot captured (stock Home `com.samsung.tv.csfs`, startup `org.tizen.tv-viewer`, autostart 0) and backed up to the Desktop. Apply→restore→re-apply cycle tested: restore returns Home to Samsung and `booting_appid_backup` is preserved as the tuner. **Rollback caveat:** a full restore leaves the volatile `startup_appid` on Samsung Home (`com.samsung.tv.csfs`) rather than the tuner, so a cold boot after rollback may land on Samsung Home instead of Live TV — both Samsung-native. The volatile `booting_appid_backup` must read `org.tizen.tv-viewer` for apply; idle the TV on Samsung Home briefly if a recent app launch moved it |
 | | | | | | 0 | |
 
 Don't commit DUIDs, IP addresses or serial numbers here. Those go in `.local/`, which git ignores.
+
+### Known limit: Home/Back from native Art Mode go to Samsung Home
+
+Confirmed on TV 2 (QN65LS03DDFXZA, Tizen 9) on 2026-12-06, with Level 2 active. When you open CleanFrame's **Art Mode** tile you enter Samsung's own native Art app (`org.tizen.art-app`); pressing **Home _or_ Back** from inside it lands on **Samsung Home**, not CleanFrame. This is Samsung's own Art‑Mode wake routing — it ignores the Level 2 Home‑app assignment, because CleanFrame has no code running while the native Art app is foreground.
+
+This is **not fixable from the launcher**, and it was probed on‑device to be sure: we tried alternate app‑control launch parameters (caller‑identity keys `caller`/`callerAppId`/`caller_appid`, and a reply callback to catch the exit) — none changed the destination, matching the decompiled Art‑app contract, which exposes no return/caller parameter. Replicating the native ambient‑lighting look inside CleanFrame is also not viable: a Tizen web app can't drive the panel backlight/white‑balance pipeline.
+
+**Workaround (double‑press):** from Samsung Home, press **Home** again and Level 2 returns you to CleanFrame. Keeping native Art Mode is the right trade — it's what gives the real adaptive "painting" look.
 
 ## Our family Home (changes from upstream)
 

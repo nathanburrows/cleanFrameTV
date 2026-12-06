@@ -18,7 +18,7 @@ Installing an app and assigning the system Home launcher are separate jobs. You 
 | Signed launcher | Installed and opened; Netflix and YouTube launched with the normal remote |
 | Native Home routing | Pressing the physical Home button from Netflix returned to the custom launcher |
 | Startup | Native settings named the launcher. Normal power-on after Netflix was only tentatively reported and still needs a definite physical check |
-| Samsung Home escape and Art Mode | The corrected escape target and native Art Mode behaviour still need physical confirmation |
+| Samsung Home escape and Art Mode | Confirmed on a Tizen 9 Frame (2026-12-06): Home **and** Back from native Art Mode go to Samsung Home, not the launcher — Samsung's own Art‑Mode wake routing, not overridable from the launcher (see docs/my-tvs/README.md) |
 
 These are results on one TV. Matching the model alone does not establish compatibility. Your agent must check your firmware and capabilities before attempting native Home changes.
 
