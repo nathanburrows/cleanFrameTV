@@ -15,13 +15,51 @@ I built CleanFrame for one TV: my own Samsung The Frame, running Tizen. I'm shar
 
 I highly recommend forking it and building on top of it, ideally with a coding agent that can help you understand and adapt the setup. Start with the browser preview, make the interface your own, then work through TV installation when you're ready. Native Home/startup changes need particular care; the setup guide covers the risks and recovery steps.
 
+## What's different in this fork
+
+cleanFrameTV keeps CleanFrame's quiet home screen and adds what our household wanted: a **child lock**, an easy way to **curate which apps appear**, a **larger wallpaper set**, and a tile for our companion app **myTV**. Everything is driven by the TV remote and previewed live.
+
+The captures below are **browser previews** using the bundled public fonts — not photographs of a TV, and not proof of on-device compositing. App launches and Samsung screens need a real TV.
+
+### One Settings screen
+
+Background, Layout, Typography and Focus, plus the family additions **Apps on Home** and **Child lock** — all in one remote-friendly list.
+
+![CleanFrame Settings, including Apps on Home and Child lock](docs/images/family-settings.jpg)
+
+### Child lock
+
+Set a 4-digit PIN, then choose which apps require it before they open.
+
+![Child lock — set a 4-digit PIN](docs/images/family-child-lock.jpg)
+
+### Apps on Home
+
+Reorder the apps on Home and move them between **Home** and **More**, with undo. The **myTV** tile sits at the top of More with its own mark.
+
+![Apps on Home editor with the myTV tile in More](docs/images/family-apps-mytv.jpg)
+
+### Wallpaper gallery
+
+Fifteen bundled backgrounds, browsed with a live Home preview; your selection and rotation are saved locally.
+
+![Wallpaper gallery with a live Home preview](docs/images/family-wallpapers.jpg)
+
+### Background
+
+Choose a photo, light or dark background, pick a wallpaper and a rotation mode — all previewed live.
+
+![Background settings with live preview](docs/images/family-background.jpg)
+
+Full write-up: **[what's different in this fork](docs/family-features.md)**. For the per-TV compatibility check, rollout steps and rollback plan, see **[docs/my-tvs/](docs/my-tvs/README.md)**.
+
 ## Try the interface
 
 You need Node.js 22.13+ (22 LTS), or 24+, and Python 3.10+ to run the browser preview.
 
 ```sh
-git clone https://github.com/nthnclrk/CleanFrame.git
-cd CleanFrame
+git clone https://github.com/nathanburrows/cleanFrameTV.git
+cd cleanFrameTV
 npm ci
 npm run dev:public
 ```
@@ -35,7 +73,8 @@ The public preview uses the included Manrope, Geist and Newsreader fonts.
 - Choose a List or Dock layout, with icons, names or both.
 - Use a photograph, light or dark background, with a simple 12-hour clock.
 - Adjust typography, focus and glass materials through the same Settings interface.
-- Choose and reorder Home apps; discover installed apps on the TV.
+- Choose and reorder Home apps, move apps between Home and More with undo, and discover installed apps on the TV.
+- Set a 4-digit child-lock PIN and pick which apps require it before they open.
 - Select from fifteen wallpapers and save your preferences locally.
 - Open Settings → Samsung → Inputs to choose a discovered HDMI source.
 
