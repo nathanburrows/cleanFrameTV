@@ -41,7 +41,7 @@ The Tizen version confirmed over the developer connection (Stage 3 of the setup 
 
 | Room | Model code | Year | Firmware (software version) | Tizen (from SDB) | Level reached | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| | | | | | 0 | |
+| TV 1 | QN55LS03BDFXZA | 2022 | | | 0 | Owner-reported working model year |
 | | | | | | 0 | |
 | | | | | | 0 | |
 
@@ -95,6 +95,7 @@ Tips for several TVs:
 - [ ] Back or Home from a streaming app returns somewhere sensible
 - [ ] Settings changes, such as the app list and wallpaper, survive closing and reopening the app
 - [ ] Settings → Samsung → Inputs switches to an HDMI device, if you use one
+- [ ] AirPlay from an iPhone or Mac takes over the screen while CleanFrame is open, and the TV returns afterwards
 - [ ] Art Mode, standby and a normal power-on still behave **exactly as before**, because Level 1 doesn't touch them
 - [ ] Text, the glass effect and the clock look right from the couch
 
