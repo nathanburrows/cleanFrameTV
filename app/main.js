@@ -11,6 +11,7 @@
   var PH_TOP = 220, PH_PITCH = 128, PH_FULL = 5, PH_HEIGHT = 944, PH_COMPACT_TOP = 144, PH_COMPACT_PITCH = 88, PH_COMPACT_VISIBLE = 9;
   var WALL_VISIBLE = 6, WALL_ROW = 92, WALL_DELAY = 200;
   var KEYS = { 37: 'left', 38: 'up', 39: 'right', 40: 'down', 13: 'ok', 27: 'back', 8: 'back', 10009: 'back', 461: 'back' };
+  function digitKey(code) { return code >= 48 && code <= 57 ? 'd' + (code - 48) : code >= 96 && code <= 105 ? 'd' + (code - 96) : null; }
   var FULL = 'Home holds ten tiles. Remove one first.', LAST = 'Home needs one app';
 
   /* Family catalogue. Virtual tiles: 'more' opens the extra-apps panel; 'hdmi' opens the HDMI source picker. */
@@ -31,6 +32,7 @@
   ];
   var DEFAULT_HOME = ['netflix', 'disneyplus', 'hulu', 'primevideo', 'plex', 'hdmi', 'more'];
   var DEFAULT_MORE = ['spotify', 'appletv', 'peacock', 'paramountplus', 'youtube', 'airplay'];
+  var NEW_MORE = ['airplay'];
   var VIRTUAL = PRIMARY_APPS.filter(function (a) { return a.kind; }).map(function (a) { return a.id; });
   var MARKS = PRIMARY_APPS.filter(function (a) { return a.mark; }).map(function (a) { return a.brand || a.id; }).concat(['hbomax', 'tubi', 'playstation', 'gamepad']).concat((window.CleanFramePrivateIcons || { ids: [] }).ids);
   var PRIMARY = PRIMARY_APPS.map(function (a) { return a.id; }), APPS = PRIMARY_APPS.slice(), ALPHA = [];
@@ -70,6 +72,8 @@
     home: '<path d="M4 11 12 4.5l8 6.5v8a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1Z"/>',
     undo: '<path d="M9 6 5 10l4 4"/><path d="M5 10h9.5a4.5 4.5 0 0 1 0 9H11"/>',
     check: '<path d="m5.5 12.5 4 4 9-9"/>',
+    lock: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>',
+    erase: '<path d="M9 5.5h10.5a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H9l-6-6.5Z"/><path d="m11.5 9.5 5 5M16.5 9.5l-5 5"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
     left: '<path d="m14.5 5-7 7 7 7"/>',
     right: '<path d="m9.5 5 7 7-7 7"/>',
@@ -357,15 +361,22 @@
     if (!h.length) h = DEFAULT_HOME.slice();
     var more = [];
     (Array.isArray(s.more) ? s.more : DEFAULT_MORE).forEach(function (id) { if (id === 'appletv-input') id = 'hdmi'; if (safeId(id) && id !== 'more' && app(id) && h.indexOf(id) < 0 && more.indexOf(id) < 0 && more.length < 30) more.push(id); });
+    /* Tiles added to the family defaults after a TV was set up join its More list once. */
+    var added = Array.isArray(s.added) ? s.added.filter(function (id) { return NEW_MORE.indexOf(id) >= 0; }) : [];
+    NEW_MORE.forEach(function (id) {
+      if (added.indexOf(id) >= 0) return;
+      added.push(id);
+      if (Array.isArray(s.more) && h.indexOf(id) < 0 && more.indexOf(id) < 0 && more.length < 30) more.push(id);
+    });
     (Array.isArray(s.recent) ? s.recent : []).forEach(function (id) { if (safeId(id) && app(id) && h.indexOf(id) < 0 && recent.indexOf(id) < 0 && recent.length < 5) recent.push(id); });
     return {
       bg: pick(modern.bg, LOOK_VALUES.bg, legacyList ? 'dark' : 'photo'), layout: pick(modern.layout, LOOK_VALUES.layout, legacyList ? 'list' : 'dock'),
       apps: pick(modern.apps, LOOK_VALUES.apps, legacyList ? 'text' : 'both'), controls: pick(modern.controls, LOOK_VALUES.controls, 'both'),
       focus: pick(modern.focus, LOOK_VALUES.focus, legacyList ? 'type' : 'glass'), material: pick(modern.material, LOOK_VALUES.material, 'soft'),
       font: pick(modern.font, LOOK_VALUES.font, 'manrope'), wall: wall(modern.wall || s.wallpaper) ? modern.wall || s.wallpaper : WALLS[0].id,
-      home: h, recent: recent, more: more, lastApp: h.indexOf(s.lastApp) >= 0 ? s.lastApp : h[0],
+      home: h, recent: recent, more: more, added: added, lastApp: h.indexOf(s.lastApp) >= 0 ? s.lastApp : h[0],
       mode: pick(s.mode, MODES.map(function (m) { return m.id; }), 'fixed'),
-      hdmiLast: cleanHdmi(s.hdmiLast), inputNames: cleanNames(s.inputNames)
+      hdmiLast: cleanHdmi(s.hdmiLast), inputNames: cleanNames(s.inputNames), lock: cleanLock(s.lock)
     };
   }
   var HDMI_BRANDS = ['appletv', 'playstation', 'gamepad', 'nintendoswitch', 'xbox'];
@@ -422,7 +433,7 @@
   }
   function clearSession() { S.undo = []; S.removedAt = {}; S.note = null; S.err = null; }
   function begin() { S.note = null; }
-  function next(home, recent) { var c = lookOf(S.c); c.home = home; c.recent = recent; c.lastApp = S.c.lastApp; c.mode = S.c.mode; c.hdmiLast = S.c.hdmiLast; c.inputNames = S.c.inputNames || {}; c.more = (S.c.more || []).slice(); return c; }
+  function next(home, recent) { var c = lookOf(S.c); c.home = home; c.recent = recent; c.lastApp = S.c.lastApp; c.mode = S.c.mode; c.hdmiLast = S.c.hdmiLast; c.inputNames = S.c.inputNames || {}; c.lock = S.c.lock || { pin: '', apps: [] }; c.added = (S.c.added || []).slice(); c.more = (S.c.more || []).slice(); return c; }
   function snap() { return { home: S.c.home.slice(), recent: S.c.recent.slice(), more: S.c.more.slice() }; }
   function pushRecent(list, id) { return [id].concat(without(list, id)).slice(0, 5); }
   function write(c, label) {
@@ -525,9 +536,30 @@
       render(); syncRotation();
     });
   }
-  function launch(id) {
+  /* ---------- Child lock ----------
+     A family convenience, not security: it guards launches from CleanFrame only.
+     Samsung Home, the Source button and voice still open apps; Samsung's own
+     Parental Controls → App Lock guards them everywhere. */
+  var LOCK_TRIES = 5, LOCK_WAIT = 60000;
+  function pinHash(pin) {
+    var h = 2166136261, text = 'cleanframe-lock:' + pin, i;
+    for (i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = (h * 16777619) >>> 0; }
+    return 'f1' + ('0000000' + h.toString(16)).slice(-8);
+  }
+  function cleanLock(v) {
+    var pin = v && typeof v.pin === 'string' && /^f1[0-9a-f]{8}$/.test(v.pin) ? v.pin : '';
+    var apps = pin && v && Array.isArray(v.apps) ? v.apps.filter(function (id, k) { return typeof id === 'string' && id.length < 120 && v.apps.indexOf(id) === k; }).slice(0, 200) : [];
+    return { pin: pin, apps: apps };
+  }
+  function lockable(id) { var a = app(id); return !!a && a.kind !== 'more' && a.kind !== 'help'; }
+  function locked(id) { return !!(S.c.lock && S.c.lock.pin && S.c.lock.apps.indexOf(id) >= 0 && lockable(id)); }
+  function lockBadge(id) { return locked(id) ? '<span class="tile-lock" aria-label="Locked">' + icon('lock') + '</span>' : ''; }
+  function writeLock(lock, label) { var c = next(S.c.home.slice(), S.c.recent.slice()); c.lock = lock; return write(c, label); }
+  function openPin(purpose, target) { push({ id: 'pin', purpose: purpose, target: target || '', digits: '', first: '', error: '', f: { k: 0 } }); }
+  function launch(id, unlocked) {
     var a = app(id), c;
     if (!a || busy) return;
+    if (!unlocked && locked(id)) { openPin('open', id); return; }
     if (a.kind === 'more') { openMore(); return; }
     if (a.kind === 'input') { launchInput(); return; }
     if (a.kind === 'help') { openMessage(a.id); return; }
@@ -979,6 +1011,7 @@
       { id: 'typography', label: 'Typography', value: FONTS[S.c.font].name },
       { id: 'focus', label: 'Focus', value: VALUE_NAMES[S.c.focus] + (materialApplies() ? ', ' + VALUE_NAMES[S.c.material] : '') },
       { id: 'editor', label: 'Apps on Home', value: n + (n === 1 ? ' app' : ' apps') },
+      { id: 'lock', label: 'Child lock', value: S.c.lock.pin ? (S.c.lock.apps.length ? S.c.lock.apps.length + (S.c.lock.apps.length === 1 ? ' app locked' : ' apps locked') : 'PIN set, no apps locked') : 'Off' },
       { id: 'samsung', label: 'Samsung', value: 'Home and TV settings' }];
   }
   function settingsIds() { return settingsRows().map(function (r) { return r.id; }); }
@@ -997,9 +1030,10 @@
   };
   function settingsOk(id) {
     if (id === 'editor') openEditor('settings');
+    else if (id === 'lock') { if (S.c.lock.pin && !S.lockOpen) openPin('settings'); else openLock(); }
     else openAppearance(id);
   }
-  var DETAIL_NAMES = { background: 'Background', layout: 'Layout', typography: 'Typography', focus: 'Focus', rotation: 'Rotation', samsung: 'Samsung', inputs: 'Inputs', names: 'HDMI names', name: 'Choose a device' };
+  var DETAIL_NAMES = { background: 'Background', layout: 'Layout', typography: 'Typography', focus: 'Focus', rotation: 'Rotation', samsung: 'Samsung', inputs: 'Inputs', names: 'HDMI names', name: 'Choose a device', lock: 'Child lock' };
   function choice(axis, value, disabled) {
     return { action: axis === 'mode' ? 'rotation.' + value : 'choice.' + axis + '.' + value, axis: axis, value: value, disabled: !!disabled,
       label: axis === 'font' ? FONTS[value].name : axis === 'mode' ? MODES.filter(function (m) { return m.id === value; })[0].name : value === 'both' ? 'Both' : VALUE_NAMES[value] };
@@ -1013,6 +1047,16 @@
     }) : [{ action: 'inputs.retry', label: t.loading ? 'Loading inputs…' : 'Try again', disabled: t.loading }],
       reason: t.inputError || (!t.loading && !t.inputs.length ? 'No HDMI inputs were reported by this TV.' : '') },
       { id: 'inputnames', title: '', items: [{ action: 'inputs.names', label: 'Name HDMI inputs', icon: 'hdmi', description: 'Choose a device and icon for each input' }] }];
+    if (t.group === 'lock') {
+      var pinItems = S.c.lock.pin ? [{ action: 'lock.setpin', label: 'Change PIN', glyph: 'lock' }, { action: 'lock.off', label: 'Turn off child lock', description: 'Removes the PIN and unlocks every app' }]
+        : [{ action: 'lock.setpin', label: 'Set a 4-digit PIN', glyph: 'lock', description: 'Then choose which apps need it' }];
+      var sections = [{ id: 'lockpin', title: '', items: pinItems }];
+      if (S.c.lock.pin) sections.push({ id: 'lockapps', title: 'Ask for the PIN before opening', items: lockList().map(function (id) {
+        var a = app(id);
+        return { action: 'lock.app.' + id, label: a.name, app: id, checked: locked(id) };
+      }) });
+      return sections;
+    }
     if (t.group === 'names') return [{ id: 'names', title: 'Name each HDMI input', items: namePorts(t).length ? namePorts(t).map(function (port) {
       var named = deviceType(S.c.inputNames[String(port)]);
       return { action: 'names.' + port, label: 'HDMI ' + port, icon: named ? markFor(named.brand) : 'hdmi', description: named ? named.name : 'Not named' };
@@ -1086,6 +1130,11 @@
   }
   /* Ports to name: the TV's reported inputs; the browser preview, which has none, offers HDMI 1-4. */
   function namePorts(t) { return t.inputs.length ? t.inputs.map(function (i) { return i.number; }) : t.preview ? [1, 2, 3, 4] : []; }
+  function lockList() {
+    var o = otherGroups(), ids = S.c.home.concat(o.more, o.rest);
+    return ids.filter(function (id, k) { return ids.indexOf(id) === k && lockable(id); });
+  }
+  function openLock() { S.lockOpen = true; openAppearance('lock'); top().f.action = 'lock.setpin'; }
   function openNames(from) {
     openAppearance('names'); var t = top(); t.from = from; t.inputs = []; t.preview = false;
     t.loading = true;
@@ -1106,7 +1155,7 @@
     pop();
     if (top().group === 'names') top().f.action = 'names.' + port;
   }
-  function detailBack() { cancelLook(); S.err = null; pop(); FrameDevice.cancelSource(); }
+  function detailBack() { if (top().group === 'lock') S.lockOpen = false; cancelLook(); S.err = null; pop(); FrameDevice.cancelSource(); }
   function detailOk(t, item) {
     var patch = {}, error = S.lookError;
     if (item.action === 'settings.back') { detailBack(); return; }
@@ -1123,6 +1172,13 @@
     else if (item.action === 'samsung.settings') perform('TV settings', FrameDevice.settings);
     else if (item.action === 'samsung.inputs') openInputs();
     else if (item.action === 'samsung.names') openNames('Samsung');
+    else if (item.action === 'lock.setpin') openPin('set');
+    else if (item.action === 'lock.off') { if (writeLock({ pin: '', apps: [] }, 'Child lock off')) { t.f.action = 'lock.setpin'; S.lockOpen = false; } }
+    else if (item.action.indexOf('lock.app.') === 0) {
+      var id = item.action.slice(9), apps = without(S.c.lock.apps, id);
+      if (!locked(id)) apps.push(id);
+      writeLock({ pin: S.c.lock.pin, apps: apps }, locked(id) ? 'Unlock app' : 'Lock app');
+    }
     else if (item.action === 'inputs.names') openNames('Inputs');
     else if (item.action.indexOf('names.') === 0) { openAppearance('name'); top().port = Number(item.action.slice(6)); top().f.action = 'name.' + (S.c.inputNames[String(top().port)] || 'none'); }
     else if (item.action.indexOf('name.') === 0) nameInput(t.port, item.action.slice(5));
@@ -1178,6 +1234,58 @@
       else if (k === 'ok') { a = A[t.f.b][0]; pop(); if (a === 'samsung') perform('Samsung Home', FrameDevice.home); }
     },
     point: function (t, z, i) { if (z === 'act') { t.f.b = i; this.key(t, 'ok'); } }
+  };
+
+  var PAD = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'erase', '0', 'cancel'];
+  function pinTitle(t) {
+    if (t.purpose === 'open') return 'Enter PIN to open ' + app(t.target).name;
+    if (t.purpose === 'settings') return 'Enter PIN for Child lock';
+    return t.purpose === 'confirm' ? 'Enter the new PIN again' : S.c.lock.pin ? 'Choose a new 4-digit PIN' : 'Choose a 4-digit PIN';
+  }
+  function pinWait() { return S.lockUntil && S.lockUntil > Date.now() ? Math.ceil((S.lockUntil - Date.now()) / 1000) : 0; }
+  function pinDigit(t, d) {
+    if (t.digits.length >= 4) return;
+    if ((t.purpose === 'open' || t.purpose === 'settings') && pinWait()) { t.error = 'Too many tries. Try again in ' + pinWait() + ' seconds.'; return; }
+    t.digits += d; t.error = '';
+    if (t.digits.length === 4) pinDone(t);
+  }
+  function pinDone(t) {
+    var pin = t.digits; t.digits = '';
+    if (t.purpose === 'set') { t.first = pin; t.purpose = 'confirm'; return; }
+    if (t.purpose === 'confirm') {
+      if (pin !== t.first) { t.purpose = 'set'; t.first = ''; t.error = 'The PINs didn’t match. Try again.'; return; }
+      if (writeLock({ pin: pinHash(pin), apps: S.c.lock.apps }, 'Set PIN')) { pop(); if (top().group === 'lock') top().f.action = S.c.lock.apps.length ? 'lock.setpin' : (lockList()[0] ? 'lock.app.' + lockList()[0] : 'lock.setpin'); }
+      return;
+    }
+    if (pinHash(pin) !== S.c.lock.pin) {
+      S.lockFails = (S.lockFails || 0) + 1;
+      if (S.lockFails >= LOCK_TRIES) { S.lockFails = 0; S.lockUntil = Date.now() + LOCK_WAIT; t.error = 'Too many tries. Try again in 1 minute.'; }
+      else t.error = 'Wrong PIN. Try again.';
+      return;
+    }
+    S.lockFails = 0;
+    pop();
+    if (t.purpose === 'settings') openLock();
+    else launch(t.target, true);
+  }
+  V.pin = {
+    sheet: true,
+    key: function (t, k) {
+      var r = Math.floor(t.f.k / 3), c = t.f.k % 3, p;
+      if (k === 'back') { pop(); return; }
+      if (k.charAt(0) === 'd' && k.length === 2) { pinDigit(t, k.charAt(1)); return; }
+      if (k === 'up') r = Math.max(0, r - 1);
+      else if (k === 'down') r = Math.min(3, r + 1);
+      else if (k === 'left') c = Math.max(0, c - 1);
+      else if (k === 'right') c = Math.min(2, c + 1);
+      t.f.k = r * 3 + c;
+      if (k !== 'ok') return;
+      p = PAD[t.f.k];
+      if (p === 'cancel') pop();
+      else if (p === 'erase') { t.digits = t.digits.slice(0, -1); t.error = ''; }
+      else pinDigit(t, p);
+    },
+    point: function (t, z, i) { if (z === 'pad') { t.f.k = i; this.key(t, 'ok'); } }
   };
 
   /* ---------- Dispatch ---------- */
@@ -1398,7 +1506,7 @@
     if (it.kind === 'add') return '<span class="add">' + icon('plus') + '</span><span class="label">' + (full ? 'Home is full' : 'Add app') + '</span>';
     a = app(it.id);
     body = S.c.apps === 'text' ? '' : appMark(a, S.c.apps === 'icons' ? 136 : 120, S.c.apps === 'icons' ? 88 : 72, S.c.apps === 'icons' ? 72 : 58);
-    return body + (S.c.apps === 'icons' ? '' : '<span class="label" style="font-size:' + dockLabelSize(a.id) + 'px;top:' + ((S.c.apps === 'text' ? 28 : 128) + fontShift('primary', dockLabelSize(a.id))) + 'px"><span class="label-ink">' + esc(a.name) + '</span></span>') + '<span class="nudge nudge-l">' + icon('left') + '</span><span class="nudge nudge-r">' + icon('right') + '</span>';
+    return lockBadge(a.id) + body + (S.c.apps === 'icons' ? '' : '<span class="label" style="font-size:' + dockLabelSize(a.id) + 'px;top:' + ((S.c.apps === 'text' ? 28 : 128) + fontShift('primary', dockLabelSize(a.id))) + 'px"><span class="label-ink">' + esc(a.name) + '</span></span>') + '<span class="nudge nudge-l">' + icon('left') + '</span><span class="nudge nudge-r">' + icon('right') + '</span>';
   }
   /* A wide label can reach the shelf before its icon. Check the rendered icon box,
      including during the track's 180ms transition, so both disappear together. */
@@ -1441,7 +1549,7 @@
     keyed(track, empty ? [] : items, function (el, it, i) {
       var a = it.id ? app(it.id) : null, left = i * g.pitch, focus = tileFocus && i === anchor, sel = tileSel && i === anchor;
       var lifted = hs.lifted && i === anchor, partial = g.broad && (left - off < -1 || left + g.tw - off > g.shelf + 1);
-      setContent(el, it.kind + '|' + (it.id || '') + '|' + (it.id && app(it.id) ? app(it.id).name + '|' + app(it.id).brand + '|' : '') + (it.id ? dockLabelSize(it.id) : full) + '|' + S.c.bg + '|' + S.c.apps + '|' + homeFont(), function () { return '<span class="tile-content">' + dockTileHtml(it, full) + '</span>'; });
+      setContent(el, it.kind + '|' + (it.id || '') + '|' + (it.id && app(it.id) ? app(it.id).name + '|' + app(it.id).brand + '|' + locked(it.id) + '|' : '') + (it.id ? dockLabelSize(it.id) : full) + '|' + S.c.bg + '|' + S.c.apps + '|' + homeFont(), function () { return '<span class="tile-content">' + dockTileHtml(it, full) + '</span>'; });
       el.className = 'tile k-' + it.kind + (focus ? ' is-focus' : '') + (sel ? ' is-sel' : '') + (lifted ? ' is-lifted' : '') + (partial ? ' is-partial' : '')
         + (a && !a.mark ? ' is-text' : '') + (it.kind === 'add' && full ? ' is-full' : '') + (it.kind === 'app' && S.press === it.id ? ' is-press' : '')
         + (lifted && i === 0 ? ' no-l' : '') + (lifted && i >= ns - 1 ? ' no-r' : '');
@@ -1624,6 +1732,8 @@
             ? '<span class="setting-swatch swatch-' + item.value + '" aria-hidden="true"></span>'
             : '<img class="setting-swatch" src="' + WP + S.c.wall + '-thumb.jpg" alt="">';
           if (item.icon) body += '<span class="setting-mark" aria-hidden="true">' + markHtml(item.icon, 56, 40, 34) + '</span>';
+          else if (item.glyph) body += '<span class="setting-mark setting-glyph" aria-hidden="true">' + icon(item.glyph) + '</span>';
+          else if (item.app) body += '<span class="setting-mark" aria-hidden="true">' + appMark(app(item.app), 56, 40, 34) + '</span>';
           body += '<span class="setting-copy"><span class="setting-name">' + esc(item.label) + '</span>'
             + (item.description ? '<span class="setting-description">' + esc(item.description) + '</span>' : '') + '</span>';
           if (!item.axis && item.checked === undefined) body += icon('right', 'setting-forward');
@@ -1637,8 +1747,19 @@
         + command({ action: 'settings.retry', label: 'Try again' }, '<span>Try again</span>', 'setting-retry');
     }
     setHTML(appearanceStatus, status);
-    hint = selected.disabled ? '' : selected.action === 'settings.back' ? 'Return to ' + backLabel(t) : selected.action.indexOf('names.') === 0 ? 'Choose a device' : selected.action.indexOf('name.') === 0 ? 'Use this name' : selected.action === 'inputs.names' || selected.action === 'samsung.names' ? 'Name HDMI inputs' : selected.action === 'settings.retry' ? 'Retry this change' : selected.axis ? 'Apply selected setting' : selected.action === 'background.wallpaper' ? 'Choose a wallpaper' : selected.action === 'background.rotation' ? 'Choose a rotation interval' : 'Open on the TV';
+    hint = selected.disabled ? '' : selected.action === 'settings.back' ? 'Return to ' + backLabel(t) : selected.action.indexOf('lock.app.') === 0 ? (selected.checked ? 'Stop asking for the PIN' : 'Ask for the PIN') : selected.action === 'lock.setpin' ? (S.c.lock.pin ? 'Change PIN' : 'Set PIN') : selected.action === 'lock.off' ? 'Turn off child lock' : selected.action.indexOf('names.') === 0 ? 'Choose a device' : selected.action.indexOf('name.') === 0 ? 'Use this name' : selected.action === 'inputs.names' || selected.action === 'samsung.names' ? 'Name HDMI inputs' : selected.action === 'settings.retry' ? 'Retry this change' : selected.axis ? 'Apply selected setting' : selected.action === 'background.wallpaper' ? 'Choose a wallpaper' : selected.action === 'background.rotation' ? 'Choose a rotation interval' : 'Open on the TV';
     setHTML(appearanceDesc, hint ? '<span class="remote-key">OK</span><span>' + esc(hint) + '</span>' : '');
+    scrollDetail(t);
+  }
+  /* Long lists (Child lock) scroll inside the rows area; others never move. */
+  function scrollDetail(t) {
+    var el = appearanceRows.querySelector('.setting-choice.is-focus'), view = 702, y;
+    if (t.group !== 'lock' || !el) { appearanceRows.scrollTop = 0; appearanceRows.className = 'appearance-rows'; return; }
+    y = el.offsetTop;
+    for (var p = el.offsetParent; p && p !== appearanceRows; p = p.offsetParent) y += p.offsetTop;
+    if (y - 60 < appearanceRows.scrollTop) appearanceRows.scrollTop = Math.max(0, y - 60);
+    else if (y + el.offsetHeight + 40 > appearanceRows.scrollTop + view) appearanceRows.scrollTop = y + el.offsetHeight + 40 - view;
+    appearanceRows.className = 'appearance-rows' + (appearanceRows.scrollTop > 0 ? ' is-scrolled' : '');
   }
   function renderWallpaper(t) {
     V.wallpaper.norm(t);
@@ -1732,6 +1853,10 @@
         + '<div class="row-cue editor-before" data-slot="otherBefore" aria-hidden="true">' + icon('up') + '</div><div class="row-cue editor-after" data-slot="otherAfter" aria-hidden="true">' + icon('down') + '</div>';
     },
     settings: function () { return '<h2 class="s-title">Settings</h2><div class="settings-overview" data-slot="list"></div><p class="settings-overview-hint"><span class="remote-key">OK</span><span>Open selected group</span></p>' + (PRIVATE_ICONS.credit ? '<p class="settings-credit">' + esc(PRIVATE_ICONS.credit) + '</p>' : ''); },
+    pin: function () {
+      return '<h2 class="pin-title" data-slot="title"></h2><div class="pin-dots" data-slot="dots"></div><p class="pin-error" data-slot="error" role="alert"></p><div class="pin-pad" data-slot="pad"></div>'
+        + '<p class="pin-hint"><span>You can also use the number buttons on the remote.</span></p>';
+    },
     message: function (t) {
       var m = messageContent(t);
       return '<h2 class="msg-title">' + esc(m.title) + '</h2><p class="msg-line">' + esc(m.line) + '</p><p class="msg-note">' + esc(m.note) + '</p><div class="msg-acts" data-slot="acts"></div>';
@@ -1739,7 +1864,7 @@
   };
   function gridTileHtml(id) {
     var a = app(id), state = onHome(id) ? badge(true) + '<span>On Home</span>' : '';
-    return '<span class="panel-content">' + appMark(a, 120, 72, 58) + '<span class="label">' + esc(a.name) + '</span></span><span class="state">' + state + '</span>';
+    return lockBadge(id) + '<span class="panel-content">' + appMark(a, 120, 72, 58) + '<span class="label">' + esc(a.name) + '</span></span><span class="state">' + state + '</span>';
   }
   function fillMore(t, el, items) {
     var f = t.f, m = moreRows(), home = moreHomeItems().length, extras = items.length - home, barY = m.homeRows * GRID_ROW;
@@ -1757,9 +1882,9 @@
     t.y = clamp(t.y, 0, maxY);
     keyed(el.grid, items.map(function (id) { return { key: id, id: id }; }), function (tile, it, i) {
       var focus = f.zone === 'grid' && i === f.i, p = moreLocate(i, m);
-      setContent(tile, [it.id, app(it.id).name, 'more'].join('|'), function () {
+      setContent(tile, [it.id, app(it.id).name, app(it.id).brand, 'more', locked(it.id)].join('|'), function () {
         var a = app(it.id);
-        return '<span class="panel-content">' + appMark(a, 120, 72, 58) + '<span class="label">' + esc(a.name) + '</span></span><span class="state"></span>';
+        return lockBadge(it.id) + '<span class="panel-content">' + appMark(a, 120, 72, 58) + '<span class="label">' + esc(a.name) + '</span></span><span class="state"></span>';
       });
       tile.className = 'gt' + (focus ? ' is-focus' : '');
       tile.style.transform = 'translate3d(' + (p.c * GRID_COL) + 'px,' + moreRowY(p.r, m.homeRows) + 'px,0)';
@@ -1786,7 +1911,7 @@
       t.top = clamp(t.top, 0, Math.max(0, rows - vis));
       keyed(el.grid, items.map(function (id) { return { key: id, id: id }; }), function (tile, it, i) {
         var focus = f.zone === 'grid' && i === f.i;
-        setContent(tile, [it.id, app(it.id).name, app(it.id).brand, onHome(it.id)].join('|'), function () { return gridTileHtml(it.id); });
+        setContent(tile, [it.id, app(it.id).name, app(it.id).brand, onHome(it.id), locked(it.id)].join('|'), function () { return gridTileHtml(it.id); });
         tile.className = 'gt' + (focus ? ' is-focus' : '');
         tile.style.transform = 'translate3d(' + ((i % COLS) * GRID_COL) + 'px,' + (Math.floor(i / COLS) * GRID_ROW) + 'px,0)';
         tile.setAttribute('role', 'button'); tile.setAttribute('aria-label', app(it.id).name);
@@ -1865,6 +1990,17 @@
         html += '<button type="button" tabindex="-1" class="settings-group' + (r.id === t.f.id ? ' is-focus' : '') + '" data-z="row" data-i="0" data-id="' + r.id + '" data-action="settings.' + (r.id === 'editor' ? 'editor' : 'group.' + r.id) + '"><span class="settings-group-copy"><span class="settings-group-name">' + esc(r.label) + '</span><span class="settings-group-value">' + esc(r.value) + '</span></span>' + icon('right') + '</button>';
       });
       setHTML(el.list, html);
+    },
+    pin: function (t, el) {
+      var dots = '', i;
+      for (i = 0; i < 4; i++) dots += '<span class="pin-dot' + (i < t.digits.length ? ' is-on' : '') + '"></span>';
+      setHTML(el.title, esc(pinTitle(t)));
+      setHTML(el.dots, dots);
+      setHTML(el.error, esc(t.error || ''));
+      setHTML(el.pad, PAD.map(function (p, i) {
+        var label = p === 'erase' ? icon('erase') : p === 'cancel' ? '<span>Cancel</span>' : '<span>' + p + '</span>';
+        return '<button type="button" tabindex="-1" class="pin-key' + (p.length > 1 ? ' is-word' : '') + (i === t.f.k ? ' is-focus' : '') + '" data-z="pad" data-i="' + i + '" data-action="pin.' + p + '" aria-label="' + (p === 'erase' ? 'Delete' : p === 'cancel' ? 'Cancel' : p) + '">' + label + '</button>';
+      }).join(''));
     },
     message: function (t, el) {
       setHTML(el.acts, messageContent(t).actions.map(function (a, i) {
@@ -2098,6 +2234,7 @@
   document.addEventListener('keydown', function (ev) {
     var code = ev.keyCode, k = KEYS[code];
     if (code === 9) { ev.preventDefault(); return; }
+    if (!k && digitKey(code) && top().id === 'pin' && !ev.metaKey && !ev.ctrlKey && !ev.altKey) { ev.preventDefault(); press(digitKey(code)); return; }
     if (!k || ev.metaKey || ev.ctrlKey || ev.altKey) return;
     ev.preventDefault();
     if (k === 'ok' || k === 'back') { if (ev.repeat || heldKeys[code]) return; heldKeys[code] = true; }
@@ -2108,7 +2245,7 @@
   window.addEventListener('focus', function () { FrameDevice.cancelSource(); release(); refreshInputsOnReturn(); focusStage(); after(); updateClock(); });
   document.addEventListener('visibilitychange', function () {
     heldKeys = {};
-    if (document.hidden) { FrameDevice.cancelSource(); pauseRotation(); clearTimeout(clockTimer); }
+    if (document.hidden) { S.lockOpen = false; FrameDevice.cancelSource(); pauseRotation(); clearTimeout(clockTimer); }
     else {
       release();
       if (S.c.bg === 'photo' && !S.pending && !S.previewBundle && (!committedBundle || S.bundleKey !== bundleKey(S.c))) setLook({}, { transient: true, startup: true });

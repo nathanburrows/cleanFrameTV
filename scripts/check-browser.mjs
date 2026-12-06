@@ -402,7 +402,7 @@ try {
         const scale = document.getElementById('stage').getBoundingClientRect().width / 1920;
         return elements.map(e => (e.querySelector('.ico').getBoundingClientRect().left - e.querySelector('.settings-group-copy').getBoundingClientRect().right) / scale);
       });
-      check('Settings group arrows stay separate from their copy at ' + width, groups.length === 6 && groups.every(gap => gap >= 31.5), groups);
+      check('Settings group arrows stay separate from their copy at ' + width, groups.length === 7 && groups.every(gap => gap >= 31.5), groups);
       await wallpaper();
       const caption = await current.locator('.wallpaper-preview-name').evaluate(e => {
         const scale = document.getElementById('stage').getBoundingClientRect().width / 1920;
@@ -494,6 +494,41 @@ try {
     await current.close();
     await page({ seed: baseline({ dock: ['netflix', 'appletv-input'], lastApp: 'netflix' }) });
     check('Saved Apple TV tile migrates to the HDMI Source tile', same((await state()).dock, ['netflix', 'hdmi']), (await state()).dock);
+    await current.close();
+    await page({ seed: baseline({ dock: ['netflix', 'more'], more: ['spotify'], lastApp: 'netflix' }) });
+    await scene('home'); await act('home.app.more');
+    await current.waitForFunction(() => !ShoreQA.state().catalog.loading);
+    const extras = await current.locator('[data-action^="apps.open."] .label').allTextContents();
+    check('A saved More list gains AirPlay once', same(extras, ['Netflix', 'Spotify', 'AirPlay']), extras);
+  });
+  await run('Child lock', async () => {
+    await page({ seed: baseline({ dock: PRIMARY, lastApp: 'disneyplus' }) });
+    const digits = async pin => { for (const d of pin) await current.keyboard.press(d); };
+    const view = async () => (await call('where')).view;
+    await scene('settings'); await act('settings.group.lock'); await act('lock.setpin');
+    check('Setting a PIN opens the keypad', await view() === 'pin');
+    await digits('1234'); await digits('1243');
+    check('Mismatched confirmation is rejected', await view() === 'pin' && /didn’t match/.test(await current.locator('.pin-error').innerText()));
+    await digits('2580'); await digits('2580');
+    check('PIN is saved only as a hash', /^f1[0-9a-f]{8}$/.test((await stored()).lock.pin) && !JSON.stringify(await stored()).includes('2580'), (await stored()).lock);
+    await act('lock.app.netflix');
+    check('An app can be locked', same((await stored()).lock.apps, ['netflix']), (await stored()).lock);
+    await nav('back', 'back'); await scene('home');
+    check('Locked tile shows a lock badge', await current.locator('[data-action="home.app.netflix"] .tile-lock').count() === 1);
+    await act('home.app.netflix');
+    check('A locked app asks for the PIN', await view() === 'pin');
+    await digits('1111');
+    check('Wrong PIN keeps it locked', await view() === 'pin' && /Wrong PIN/.test(await current.locator('.pin-error').innerText()));
+    await nav('back');
+    check('Back cancels without opening', await view() === 'home');
+    await act('home.app.netflix'); await digits('2580');
+    check('Right PIN opens the app', await view() !== 'pin' && (await stored()).lastApp === 'netflix', (await stored()).lastApp);
+    await page({ seed: await stored() }); await scene('settings'); await act('settings.group.lock');
+    check('Child lock settings need the PIN', await view() === 'pin');
+    for (let i = 0; i < 5; i++) await digits('0000');
+    check('Five wrong PINs pause entry', /Too many tries/.test(await current.locator('.pin-error').innerText()));
+    await digits('2580');
+    check('Paused entry ignores even the right PIN', await view() === 'pin');
   });
   await run('Real catalogue and native launch boundary', async () => {
     await page(); await library();

@@ -61,6 +61,8 @@ Every TV starts with the same Home, so nobody has to set it up with the remote:
 
 **Settings → Apps on Home** manages both lists. On Home rows: OK picks up to reorder, Right → **Move to More**. More rows: OK picks up to reorder, Right → **Add to Home**. Below More, **Other installed apps**: OK adds the app to More. Apps in neither list only appear under All apps. Home holds up to ten tiles.
 
+**Child lock.** Settings → Child lock sets a 4-digit PIN and picks which apps ask for it; locked tiles show a small lock. Five wrong tries pause entry for a minute, and changing the lock needs the PIN. It only guards opening apps from CleanFrame: Samsung's own Home, the Source button and voice still open apps, so for a real lock use Samsung's **Settings → General → Parental Controls (App Lock)** as well. Forgotten PIN: reinstalling CleanFrame from the Mac clears it, along with all other CleanFrame settings.
+
 Removed from upstream's catalogue: Stremio, ABC iview, SBS On Demand and Apple Music. Home now holds ten tiles, including More.
 
 Still to verify on the first TV (Level 1): the **Plex** app ID (`kIciSQlYEM.plex`) and **Paramount+** (`rJyOSqC6Up.CBSAllAccess`, its old CBS All Access ID) against the TV's installed-app list. Hulu and Peacock have no bundled logo, so they show the TV's own app icon.

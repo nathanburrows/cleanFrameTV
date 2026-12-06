@@ -161,5 +161,11 @@
       }, function (err) { finish(failure(err)); });
     } catch (err) { finish(failure(err)); }
   }
+  /* Number buttons reach the app only when registered; the child-lock PIN screen uses them. */
+  (function registerDigits() {
+    var input = window.tizen && window.tizen.tvinputdevice, i;
+    if (!input || typeof input.registerKey !== 'function') return;
+    for (i = 0; i <= 9; i++) { try { input.registerKey(String(i)); } catch (e) { /* the on-screen keypad still works */ } }
+  }());
   window.FrameDevice = { deviceBrand: deviceBrand, launch: launch, launchApp: launchApp, art: art, home: home, settings: settings, apps: apps, sources: sources, setSource: setSource, cancelSource: cancelSource };
 }());
