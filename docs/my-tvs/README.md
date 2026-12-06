@@ -47,6 +47,14 @@ The Tizen version confirmed over the developer connection (Stage 3 of the setup 
 
 Don't commit DUIDs, IP addresses or serial numbers here. Those go in `.local/`, which git ignores.
 
+### Known limit: Home/Back from native Art Mode go to Samsung Home
+
+Confirmed on TV 2 (QN65LS03DDFXZA, Tizen 9) on 2026-12-06, with Level 2 active. When you open CleanFrame's **Art Mode** tile you enter Samsung's own native Art app (`org.tizen.art-app`); pressing **Home _or_ Back** from inside it lands on **Samsung Home**, not CleanFrame. This is Samsung's own Art‑Mode wake routing — it ignores the Level 2 Home‑app assignment, because CleanFrame has no code running while the native Art app is foreground.
+
+This is **not fixable from the launcher**, and it was probed on‑device to be sure: we tried alternate app‑control launch parameters (caller‑identity keys `caller`/`callerAppId`/`caller_appid`, and a reply callback to catch the exit) — none changed the destination, matching the decompiled Art‑app contract, which exposes no return/caller parameter. Replicating the native ambient‑lighting look inside CleanFrame is also not viable: a Tizen web app can't drive the panel backlight/white‑balance pipeline.
+
+**Workaround (double‑press):** from Samsung Home, press **Home** again and Level 2 returns you to CleanFrame. Keeping native Art Mode is the right trade — it's what gives the real adaptive "painting" look.
+
 ## Our family Home (changes from upstream)
 
 Every TV starts with the same Home, so nobody has to set it up with the remote:
