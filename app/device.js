@@ -7,7 +7,8 @@
     primevideo: 'org.tizen.primevideo', paramountplus: 'rJyOSqC6Up.CBSAllAccess',
     peacock: 'gzcc4LRFBF.Peacock', plex: 'kIciSQlYEM.plex',
     spotify: 'rJeHak5zRg.Spotify',
-    appletv: 'com.samsung.tv.aria-video'
+    appletv: 'com.samsung.tv.aria-video',
+    mytv: 'MytvQ8xL2p.myTV'
   };
   var STREAMING = ['as6cYRgkPy.Binge', '73iTZRTc34.Stan', '5b8c3eb16b.BeamCTVDev',
     'cj37Ni3qXM.HBONow', 'LBUAQX1exg.Hulu', 'gzcc4LRFBF.Peacock', 'rJyOSqC6Up.CBSAllAccess',

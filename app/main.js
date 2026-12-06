@@ -28,11 +28,12 @@
     { id: 'more', name: 'More', mark: true, kind: 'more', appId: 'more' },
     { id: 'airplay', name: 'AirPlay', mark: true, kind: 'help', appId: 'airplay' },
     { id: 'spotify', name: 'Spotify', mark: true, appId: 'rJeHak5zRg.Spotify' },
-    { id: 'appletv', name: 'Apple TV app', mark: true, appId: 'com.samsung.tv.aria-video' }
+    { id: 'appletv', name: 'Apple TV app', mark: true, appId: 'com.samsung.tv.aria-video' },
+    { id: 'mytv', name: 'myTV', mark: true, appId: 'MytvQ8xL2p.myTV' }
   ];
   var DEFAULT_HOME = ['netflix', 'disneyplus', 'hulu', 'primevideo', 'plex', 'hdmi', 'more'];
-  var DEFAULT_MORE = ['spotify', 'appletv', 'peacock', 'paramountplus', 'youtube', 'airplay'];
-  var NEW_MORE = ['airplay'];
+  var DEFAULT_MORE = ['mytv', 'spotify', 'appletv', 'peacock', 'paramountplus', 'youtube', 'airplay'];
+  var NEW_MORE = ['airplay', 'mytv'];
   var VIRTUAL = PRIMARY_APPS.filter(function (a) { return a.kind; }).map(function (a) { return a.id; });
   var MARKS = PRIMARY_APPS.filter(function (a) { return a.mark; }).map(function (a) { return a.brand || a.id; }).concat(['hbomax', 'tubi', 'playstation', 'gamepad']).concat((window.CleanFramePrivateIcons || { ids: [] }).ids);
   var PRIMARY = PRIMARY_APPS.map(function (a) { return a.id; }), APPS = PRIMARY_APPS.slice(), ALPHA = [];
