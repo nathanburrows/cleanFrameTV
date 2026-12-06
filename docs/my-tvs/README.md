@@ -41,7 +41,7 @@ The Tizen version confirmed over the developer connection (Stage 3 of the setup 
 
 | Room | Model code | Year | Firmware (software version) | Tizen (from SDB) | Level reached | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| TV 1 | QN55LS03BDFXZA | 2022 | 1720 | | 0 | Owner-reported working model year |
+| TV 1 | QN55LS03BDFXZA | 2022 | 1720 | 6.5 (armv7) | 0 | Owner-reported working model year |
 | | | | | | 0 | |
 | | | | | | 0 | |
 
@@ -65,7 +65,7 @@ Every TV starts with the same Home, so nobody has to set it up with the remote:
 
 Removed from upstream's catalogue: Stremio, ABC iview, SBS On Demand and Apple Music. Home now holds ten tiles, including More.
 
-Still to verify on the first TV (Level 1): the **Plex** app ID (`kIciSQlYEM.plex`) and **Paramount+** (`rJyOSqC6Up.CBSAllAccess`, its old CBS All Access ID) against the TV's installed-app list. Hulu and Peacock have no bundled logo, so they show the TV's own app icon.
+Verified on TV 1's installed-app list: every family app ID, including **Plex** (`kIciSQlYEM.plex`) and **Paramount+** (`rJyOSqC6Up.CBSAllAccess`, its old CBS All Access ID). Hulu and Peacock have no bundled logo, so they show the TV's own app icon.
 
 ## Step 2: Try it in the browser (Level 0)
 
