@@ -1,5 +1,6 @@
 > **This fork (cleanFrameTV):** make our Frame TVs more family-friendly, without the questionable show and movie recommendations.
-> See **[docs/my-tvs/](docs/my-tvs/README.md)** for the per-TV compatibility check, rollout steps and rollback plan.
+> See **[what's different in this fork](docs/family-features.md)** for screenshots of the added features (child lock, app curation, wallpaper gallery), and **[docs/my-tvs/](docs/my-tvs/README.md)** for the per-TV compatibility check, rollout steps and rollback plan.
+> **Companion app:** we're building **myTV**, a personal IPTV player for Samsung The Frame, to accompany CleanFrame. It has its own tile in the launcher here (work in progress; the app itself lives in a separate project).
 > Upstream: [nthnclrk/CleanFrame](https://github.com/nthnclrk/CleanFrame) v0.7.0 (tag `upstream-0.7.0-baseline`).
 
 # CleanFrame
