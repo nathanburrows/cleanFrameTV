@@ -105,6 +105,8 @@ Fork it, experiment and build something that suits your TV. If you find a useful
 
 ## Licence and credits
 
+**cleanFrameTV is a fork of [CleanFrame](https://github.com/nthnclrk/CleanFrame) by Nathan Clark ([@nthnclrk](https://github.com/nthnclrk)), used and modified under the MIT licence.** All credit for the original launcher goes to the upstream project; this fork only adds the family-friendly changes described in [what's different in this fork](docs/family-features.md). The original copyright is retained in the [LICENSE](LICENSE).
+
 CleanFrame's original code and documentation use the [MIT licence](LICENSE). Fonts, photographs and logos retain their own terms; read [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Paid Pangram binaries are excluded from Git and public exports. A local package may include them, so keep personal builds separate from public downloads.
 
 The [release review](docs/public-release.md) records the publication checks. Third-party assets retain the terms listed in their notices. CleanFrame is an independent project with no Samsung or streaming-service affiliation.
