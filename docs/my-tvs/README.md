@@ -41,7 +41,7 @@ The Tizen version confirmed over the developer connection (Stage 3 of the setup 
 
 | Room | Model code | Year | Firmware (software version) | Tizen (from SDB) | Level reached | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| TV 1 | QN55LS03BDFXZA | 2022 | 1720 | 6.5 (armv7) | 0 | Owner-reported working model year |
+| TV 1 | QN55LS03BDFXZA | 2022 | 1720 | 6.5 (armv7) | **1 ✅** (2026-12-05) | All Level 1 checks pass. Back/Home from an app goes to Samsung Home (expected at Level 1). HDMI device names are not reported to apps (PS5 showed only as "HDMI 1 · Active"), so inputs are named manually. Power-on reopens the last app (Samsung's Autorun Last App) and the PS5 can take over via HDMI-CEC. Debug launch is refused on this TV. A brief date overlay in Art Mode appears from Samsung's own Art Mode too |
 | | | | | | 0 | |
 | | | | | | 0 | |
 
