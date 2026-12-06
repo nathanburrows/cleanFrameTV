@@ -392,11 +392,7 @@ try {
       });
       check('Editor divider separates its text and line at ' + width, Math.abs(divider - 16) < .5, divider);
       await scene('home'); await nav('back');
-      const actions = await current.locator('.msg-acts>button').evaluateAll(elements => {
-        const scale = document.getElementById('stage').getBoundingClientRect().width / 1920;
-        return elements.length === 2 ? (elements[1].getBoundingClientRect().left - elements[0].getBoundingClientRect().right) / scale : null;
-      });
-      check('Leave actions retain their separation at ' + width, actions !== null && Math.abs(actions - 12) < .5, actions);
+      check('Back on Home stays on Home (launcher) at ' + width, (await call('where')).view === 'home');
       await scene('settings');
       const groups = await current.locator('.settings-group').evaluateAll(elements => {
         const scale = document.getElementById('stage').getBoundingClientRect().width / 1920;

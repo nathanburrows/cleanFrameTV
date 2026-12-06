@@ -60,7 +60,6 @@
   var VALUE_NAMES = { dark: 'Dark', light: 'Light', photo: 'Photo', list: 'List', dock: 'Dock', type: 'Type', glass: 'Glass', soft: 'Soft', frost: 'Frost', tint: 'Clear tint', icons: 'Icons', both: 'Icons and text', text: 'Text' };
   var UTIL = { art: ['Art Mode', 'art'], apps: ['All apps', 'apps'], arrange: ['Arrange', 'arrange'], settings: ['Settings', 'settings'] };
   var MSG = {
-    leave: { title: 'Leave Home?', line: 'Open Samsung Home?', note: '', actions: [['stay', 'Stay'], ['samsung', 'Samsung Home']] },
     /* AirPlay is received by the TV itself; nothing here can start it, so the tile explains how. */
     airplay: { title: 'AirPlay to this TV', line: 'On an iPhone, iPad or Mac, open Control Center and choose Screen Mirroring, or tap the AirPlay button in a video, then pick this TV.', note: 'The TV switches over by itself. If it isn’t listed, check Settings → General → Apple AirPlay Settings.', actions: [['back', 'Got it']] }
   };
@@ -662,7 +661,7 @@
       }
       f.zone = 'apps';
       if (k === x.out) { f.zone = 'util'; f.u = clamp(S.lastUtil, 0, U.length - 1); }
-      else if (k === 'back') openMessage('leave');
+      else if (k === 'back') { /* CleanFrame is the Home launcher; Back stays on Home. Samsung Home is in Settings → Samsung. */ }
       else if (!h.length) { if (k === 'ok') addAppsRoute(); }
       else if (k === x.prev && i > 0) setSel(h[i - 1]);
       else if (k === x.next && i < h.length - 1) setSel(h[i + 1]);
@@ -691,7 +690,7 @@
     if (k === 'up' && i > 0) setSel(h[i - 1]);
     else if (k === 'right') { f.zone = 'util'; f.u = clamp(S.lastUtil, 0, U.length - 1); }
     else if (k === 'down' && i < h.length - 1) setSel(h[i + 1]);
-    else if (k === 'back') openMessage('leave');
+    else if (k === 'back') { /* CleanFrame is the Home launcher; Back stays on Home. Samsung Home is in Settings → Samsung. */ }
     else if (k === 'ok') { if (h.length) launch(S.sel); else addAppsRoute(); }
   }
 
