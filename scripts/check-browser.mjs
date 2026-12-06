@@ -576,20 +576,11 @@ try {
     await current.waitForSelector('[data-action="apps.open.' + EXTRA + '"]');
     check('Retry displays real installed names', (await current.locator('[data-action^="apps.open."]').count()) === 12);
   });
-  await run('Native icon and failed-image fallback', async () => {
+  await run('Unbranded apps use monochrome monograms', async () => {
     await page({ catalog: CATALOG.map(a => a.id === EXTRA ? { ...a, iconPath: '/home/assets/icons/netflix.svg' } : a) });
     await library();
-    await current.waitForFunction(id => { const row = document.querySelector('[data-action="apps.open.' + id + '"]'); const img = row && row.querySelector('img'); return img && img.complete && img.naturalWidth > 0; }, EXTRA);
-    check('Unbranded installed app uses its native icon', await current.evaluate(id => { const img = document.querySelector('[data-action="apps.open.' + id + '"] img'); return img && getComputedStyle(img).display !== 'none' && img.parentNode.classList.contains('has-native-icon'); }, EXTRA));
-    current.__expectedFailures.push('/missing-native-icon.png');
-    await current.evaluate(id => { __tv.catalog.find(a => a.id === id).iconPath = '/home/assets/icons/missing-native-icon.png'; }, EXTRA);
-    await library();
-    await current.waitForFunction(id => { const img = document.querySelector('[data-action="apps.open.' + id + '"] img'); return img && img.src.includes('/missing-native-icon.png') && img.complete; }, EXTRA);
-    const fallback = await current.evaluate(id => {
-      const row = document.querySelector('[data-action="apps.open.' + id + '"]'), mark = row.querySelector('.native-icon'), img = mark && mark.querySelector('img');
-      return { html: row.innerHTML, src: img && img.src, imageDisplay: img && getComputedStyle(img).display, initialsVisibility: mark && getComputedStyle(mark.firstChild).visibility, complete: img && img.complete, width: img && img.naturalWidth, text: row.textContent };
-    }, EXTRA);
-    check('Failed native icon leaves readable initials and app name', fallback.imageDisplay === 'none' && fallback.initialsVisibility === 'visible' && fallback.text.includes('Family'), fallback);
+    const row = await current.evaluate(id => { const r = document.querySelector('[data-action="apps.open.' + id + '"]'); return { img: !!r.querySelector('img'), mono: r.querySelector('.monogram') && r.querySelector('.monogram').textContent, text: r.textContent }; }, EXTRA);
+    check('Samsung colour icons are not shown; initials and name are', !row.img && !!row.mono && row.text.includes('Family'), row);
   });
   await run('Catalogue response after closing and reopening', async () => {
     await page();
