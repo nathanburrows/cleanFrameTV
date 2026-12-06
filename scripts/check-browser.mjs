@@ -474,6 +474,8 @@ try {
     await current.evaluate(() => { __tv.videoSources.connected[0].name = 'PlayStation 5'; });
     await act('home.app.hdmi'); await current.waitForSelector('[data-action="input.2"]');
     check('HDMI tile opens the picker without switching', (await current.evaluate(() => __tv.calls.filter(c => c.method === 'setSource').length)) === 0);
+    const firstFocus = (await state()).focusAction, liveFirst = await current.evaluate(() => { const v = __tv.videoSources, n = __tv.currentInput; return n ? n : v.connected.filter(x => x.type === 'HDMI').map(x => x.number).sort((p, q) => p - q)[0]; });
+    check('Picker starts on a live input, not on Back', firstFocus === 'input.' + liveFirst, { firstFocus, liveFirst });
     const picker = await current.locator('.section-inputs .setting-choice').allTextContents();
     check('Picker names a reported device and keeps its port', picker.some(x => /PlayStation 5.*HDMI 2/.test(x)) && picker.some(x => /^HDMI 1/.test(x.trim())), picker);
     await act('input.2'); await current.waitForFunction(() => __tv.calls.some(c => c.id === 'org.tizen.tv-viewer'));
@@ -483,6 +485,7 @@ try {
     check('HDMI tile shows the last chosen device after reload', (await tileLabel()).includes('PlayStation 5'), await tileLabel());
     await act('home.app.hdmi'); await current.waitForSelector('[data-action="input.2"]');
     check('HDMI tile always offers the picker', (await current.evaluate(() => __tv.calls.filter(c => c.method === 'setSource').length)) === 0);
+    check('Picker starts on the last-used port while its device is connected', (await state()).focusAction === 'input.2', (await state()).focusAction);
     await act('inputs.names'); await current.waitForSelector('[data-action="names.2"]');
     await act('names.2'); await act('name.appletv');
     check('Family name for a port is saved', same((await stored()).inputNames, { 2: 'appletv' }), (await stored()).inputNames);

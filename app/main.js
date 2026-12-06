@@ -1125,8 +1125,20 @@
     t.loading = true; t.inputError = null;
     FrameDevice.sources(function (err, list) {
       if (top() !== t) return;
-      t.loading = false; t.inputs = list || []; t.inputError = err ? err.message : null; after();
+      t.loading = false; t.inputs = list || []; t.inputError = err ? err.message : null;
+      if (t.assign && !t.userMoved) { var best = bestInput(t.inputs); if (best) t.f.action = 'input.' + best.number; }
+      after();
     });
+  }
+  /* Start the picker where the family most likely wants to go: the last-used port if a device
+     is still there, otherwise the active input, otherwise the first connected one. */
+  function bestInput(inputs) {
+    var last = S.c.hdmiLast && S.c.hdmiLast.port, i, pick = null;
+    function live(x) { return x.active || x.connected; }
+    for (i = 0; i < inputs.length; i++) if (inputs[i].number === last && live(inputs[i])) return inputs[i];
+    for (i = 0; i < inputs.length; i++) if (inputs[i].active) return inputs[i];
+    for (i = 0; i < inputs.length; i++) if (!pick && inputs[i].connected) pick = inputs[i];
+    return pick;
   }
   /* Ports to name: the TV's reported inputs; the browser preview, which has none, offers HDMI 1-4. */
   function namePorts(t) { return t.inputs.length ? t.inputs.map(function (i) { return i.number; }) : t.preview ? [1, 2, 3, 4] : []; }
@@ -1207,6 +1219,7 @@
       if (k === 'back') { detailBack(); return; }
       if (k === 'ok') { detailOk(t, at.item); return; }
       if (k === 'up' || k === 'down') {
+        t.userMoved = true;
         row = clamp(row + (k === 'up' ? -1 : 1), 0, at.rows.length - 1);
         column = Math.min(t.f.column || 0, at.rows[row].length - 1);
         detailFocus(t, at.rows[row][column]);
