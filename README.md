@@ -1,15 +1,13 @@
-> **This fork (cleanFrameTV):** make our Frame TVs more family-friendly, without the questionable show and movie recommendations.
-> See **[what's different in this fork](docs/family-features.md)** for screenshots of the added features (child lock, app curation, wallpaper gallery), and **[docs/my-tvs/](docs/my-tvs/README.md)** for the per-TV compatibility check, rollout steps and rollback plan.
-> **Companion app:** we're building **myTV**, a personal IPTV player for Samsung The Frame, to accompany CleanFrame. It has its own tile in the launcher here (work in progress; the app itself lives in a separate project).
-> Upstream: [nthnclrk/CleanFrame](https://github.com/nthnclrk/CleanFrame) v0.7.0 (tag `upstream-0.7.0-baseline`).
+# cleanFrameTV
 
-# CleanFrame
+A family-friendly **step forward from [CleanFrame](https://github.com/nthnclrk/CleanFrame)** for Samsung The Frame. It keeps CleanFrame's quiet home screen — your apps, a photograph and the time, driven by the TV remote — and takes it further for a household: a **child lock**, **curated apps**, a **larger wallpaper set**, an **HDMI Source** tile, and a tile for our own companion app **myTV** — without the questionable show and movie recommendations.
 
-A quieter home screen for Samsung The Frame. Your apps, a photograph and the time, with an interface made for the TV remote.
+![cleanFrameTV Home — Netflix, Disney+, Hulu, Prime Video, Plex and an HDMI Source tile over a coastal wallpaper](docs/images/cleanframetv-home.jpg)
 
-![CleanFrame browser preview using the bundled Manrope font](docs/images/cleanframe-dock.jpg)
+> **Built on [nthnclrk/CleanFrame](https://github.com/nthnclrk/CleanFrame) v0.7.0** (tag `upstream-0.7.0-baseline`), used and modified under the MIT licence. All credit for the original launcher goes upstream; this fork adds the family-friendly changes. See **[what's different in this fork](docs/family-features.md)** for the full feature tour, and **[docs/my-tvs/](docs/my-tvs/README.md)** for the per-TV compatibility check, rollout steps and rollback plan.
+> **Companion app:** we're building **myTV**, a personal IPTV player for Samsung The Frame, to accompany it. myTV has its own tile in the launcher here (work in progress; the app itself lives in a separate project).
 
-I built CleanFrame for one TV: my own Samsung The Frame, running Tizen. I'm sharing the code and setup notes as a starting point for other people to build on.
+CleanFrame was built for one TV — a single Samsung The Frame running Tizen — and shared as a starting point to build on. cleanFrameTV is that build: the same foundation, adapted for family use and shared in turn so other households can fork it and go further.
 
 **Use it at your own risk.** The web launcher targets Tizen 5.0 and later for installation, with [owner reports](docs/compatibility.md) across several models. That minimum is not a promise that every device flow is verified. The TV setup scripts and native Home helpers still reflect specific computers and firmware, so adapt them and test on your own hardware.
 
@@ -17,7 +15,7 @@ I highly recommend forking it and building on top of it, ideally with a coding a
 
 ## What's different in this fork
 
-cleanFrameTV keeps CleanFrame's quiet home screen and adds what our household wanted: a **child lock**, an easy way to **curate which apps appear**, a **larger wallpaper set**, and a tile for our companion app **myTV**. Everything is driven by the TV remote and previewed live.
+Here's each family addition in turn. Everything is driven by the TV remote and previewed live from one Settings screen.
 
 The captures below are **browser previews** using the bundled public fonts — not photographs of a TV, and not proof of on-device compositing. App launches and Samsung screens need a real TV.
 
