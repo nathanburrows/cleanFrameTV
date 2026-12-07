@@ -20,6 +20,18 @@ Reviewed on 20 October 2026. Each of the fifteen linked Unsplash photo pages dis
 | Mint wave | MagicPattern | [Photo page](https://unsplash.com/photos/87PP9Zd7MNo) |
 | Alpine glow | Cristina Gottardi | [Photo page](https://unsplash.com/photos/CSpjU6hYo_0) |
 
+Added on 6 December 2026, from Unsplash under the same [Unsplash License](https://unsplash.com/license) (the source filenames carry the author slug and photo ID):
+
+| Wallpaper | Photographer | Source |
+| --- | --- | --- |
+| Soft drift | Robert Clark | [Photo page](https://unsplash.com/photos/XKaHnkxBc1w) |
+| Teal glass | Pawel Czerwinski | [Photo page](https://unsplash.com/photos/ERcQ81KaX9g) |
+| Rain glass | JR Korpa | [Photo page](https://unsplash.com/photos/mDvtYjZR8QI) |
+| Snowfall | Nathan Fertig | [Photo page](https://unsplash.com/photos/scbYOgVyb8Q) |
+| Tidal bloom | USGS | [Photo page](https://unsplash.com/photos/hoS3dzgpHzw) |
+
+These five use the newer centred 1920×1080 cover crop. "Soft drift" additionally has a subtle gradient darkening baked into its lower band so the dock labels stay legible over its bright lower half (the only wallpaper with such a treatment); the other four are unmodified crops.
+
 The background preparation and material rendering steps are described in [asset generation](assets.md). Full-size original photos and research studies are outside the public source.
 
 ## Fonts and icons

@@ -226,5 +226,80 @@ window.CleanFrameWallpapers = [
     "listColumn": 0,
     "dockQuiet": false,
     "clockMist": false
+  },
+  {
+    "id": "drift",
+    "name": "Soft drift",
+    "src": "assets/wallpapers/drift.jpg",
+    "thumb": "assets/wallpapers/drift-thumb.jpg",
+    "tone": "light",
+    "ut": {
+      "tr": "mist",
+      "br": "mist"
+    },
+    "frostVeil": 0.2,
+    "listColumn": 0,
+    "dockQuiet": false,
+    "clockMist": false
+  },
+  {
+    "id": "glasswave",
+    "name": "Teal glass",
+    "src": "assets/wallpapers/glasswave.jpg",
+    "thumb": "assets/wallpapers/glasswave-thumb.jpg",
+    "tone": "dark",
+    "ut": {
+      "tr": "mist",
+      "br": "mist"
+    },
+    "frostVeil": 0.3,
+    "listColumn": 0,
+    "dockQuiet": false,
+    "clockMist": true
+  },
+  {
+    "id": "rainglass",
+    "name": "Rain glass",
+    "src": "assets/wallpapers/rainglass.jpg",
+    "thumb": "assets/wallpapers/rainglass-thumb.jpg",
+    "tone": "dark",
+    "ut": {
+      "tr": "mist",
+      "br": "mist"
+    },
+    "frostVeil": 0.24,
+    "listColumn": 0,
+    "dockQuiet": false,
+    "clockMist": false
+  },
+  {
+    "id": "snowfall",
+    "name": "Snowfall",
+    "src": "assets/wallpapers/snowfall.jpg",
+    "thumb": "assets/wallpapers/snowfall-thumb.jpg",
+    "tone": "dark",
+    "ut": {
+      "tr": "mist",
+      "br": "mist"
+    },
+    "frostVeil": 0.36,
+    "listColumn": 0,
+    "dockQuiet": false,
+    "clockMist": true
+  },
+  {
+    "id": "tide",
+    "name": "Tidal bloom",
+    "src": "assets/wallpapers/tide.jpg",
+    "thumb": "assets/wallpapers/tide-thumb.jpg",
+    "tone": "dark",
+    "ut": {
+      "tr": "mist",
+      "br": "mist"
+    },
+    "frostVeil": 0.44,
+    "listColumn": 0,
+    "dockQuiet": true,
+    "clockMist": true
   }
 ];
