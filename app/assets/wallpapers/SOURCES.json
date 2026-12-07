@@ -148,5 +148,55 @@
     "tone": "light",
     "credit": "Cristina Gottardi",
     "source": "https://unsplash.com/photos/CSpjU6hYo_0"
+  },
+  {
+    "id": "drift",
+    "name": "Soft drift",
+    "src": "assets/wallpapers/drift.jpg",
+    "thumb": "assets/wallpapers/drift-thumb.jpg",
+    "pos": "50% 50%",
+    "tone": "light",
+    "credit": "Robert Clark",
+    "source": "https://unsplash.com/photos/XKaHnkxBc1w"
+  },
+  {
+    "id": "glasswave",
+    "name": "Teal glass",
+    "src": "assets/wallpapers/glasswave.jpg",
+    "thumb": "assets/wallpapers/glasswave-thumb.jpg",
+    "pos": "50% 50%",
+    "tone": "dark",
+    "credit": "Pawel Czerwinski",
+    "source": "https://unsplash.com/photos/ERcQ81KaX9g"
+  },
+  {
+    "id": "rainglass",
+    "name": "Rain glass",
+    "src": "assets/wallpapers/rainglass.jpg",
+    "thumb": "assets/wallpapers/rainglass-thumb.jpg",
+    "pos": "50% 50%",
+    "tone": "dark",
+    "credit": "JR Korpa",
+    "source": "https://unsplash.com/photos/mDvtYjZR8QI"
+  },
+  {
+    "id": "snowfall",
+    "name": "Snowfall",
+    "src": "assets/wallpapers/snowfall.jpg",
+    "thumb": "assets/wallpapers/snowfall-thumb.jpg",
+    "pos": "50% 50%",
+    "tone": "dark",
+    "credit": "Nathan Fertig",
+    "source": "https://unsplash.com/photos/scbYOgVyb8Q"
+  },
+  {
+    "id": "tide",
+    "name": "Tidal bloom",
+    "src": "assets/wallpapers/tide.jpg",
+    "thumb": "assets/wallpapers/tide-thumb.jpg",
+    "pos": "50% 50%",
+    "tone": "dark",
+    "credit": "USGS",
+    "source": "https://unsplash.com/photos/hoS3dzgpHzw"
   }
 ]

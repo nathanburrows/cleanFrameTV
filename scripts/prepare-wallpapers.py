@@ -29,8 +29,18 @@ PHOTOS = [
     ('amber', 'Amber hills', 'chris-barbalis-vazZtmYFgFY-unsplash.jpg', 'Chris Barbalis', 'vazZtmYFgFY', 'light'),
     ('mint', 'Mint wave', 'magicpattern-87PP9Zd7MNo-unsplash.jpg', 'MagicPattern', '87PP9Zd7MNo', 'light'),
     ('alpine', 'Alpine glow', 'cristina-gottardi-CSpjU6hYo_0-unsplash.jpg', 'Cristina Gottardi', 'CSpjU6hYo_0', 'light'),
+    ('drift', 'Soft drift', 'robert-clark-XKaHnkxBc1w-unsplash.jpg', 'Robert Clark', 'XKaHnkxBc1w', 'light'),
+    ('glasswave', 'Teal glass', 'pawel-czerwinski-ERcQ81KaX9g-unsplash.jpg', 'Pawel Czerwinski', 'ERcQ81KaX9g', 'dark'),
+    ('rainglass', 'Rain glass', 'jr-korpa-mDvtYjZR8QI-unsplash.jpg', 'JR Korpa', 'mDvtYjZR8QI', 'dark'),
+    ('snowfall', 'Snowfall', 'nathan-fertig-scbYOgVyb8Q-unsplash.jpg', 'Nathan Fertig', 'scbYOgVyb8Q', 'dark'),
+    ('tide', 'Tidal bloom', 'usgs-hoS3dzgpHzw-unsplash.jpg', 'USGS', 'hoS3dzgpHzw', 'dark'),
 ]
-COVER_IDS = {'summit', 'goldcoast', 'sydney', 'amber', 'mint', 'alpine'}
+COVER_IDS = {'summit', 'goldcoast', 'sydney', 'amber', 'mint', 'alpine',
+             'drift', 'glasswave', 'rainglass', 'snowfall', 'tide'}
+# A few bright photos need their lower band deepened so dock/list labels keep
+# contrast; baked into the background (and so into every rendered material).
+# id -> (start fraction of height, multiplier at the very bottom).
+LOWER_DARKEN = {'drift': (0.46, 0.66)}
 
 
 def file_hash(path):
@@ -47,6 +57,23 @@ def prepare_legacy(path, id):
         ], check=True, capture_output=True)
 
 
+def darken_lower(background, start, bottom):
+    # Smooth per-row multiply from 1.0 (above `start`) to `bottom` at the base.
+    width, height = background.size
+    px = background.load()
+    for y in range(height):
+        f = (y / (height - 1) - start) / (1 - start)
+        if f <= 0:
+            continue
+        t = max(0.0, min(1.0, f))
+        m = 1.0 - (1.0 - bottom) * (t * t * (3 - 2 * t))
+        if m >= 0.999:
+            continue
+        for x in range(width):
+            r, g, b = px[x, y]
+            px[x, y] = (int(r * m), int(g * m), int(b * m))
+
+
 def prepare_cover(path, id, Image, ImageOps):
     with Image.open(path) as original:
         original.load()
@@ -54,6 +81,8 @@ def prepare_cover(path, id, Image, ImageOps):
         image = ImageOps.exif_transpose(original).convert('RGB')
     background = ImageOps.fit(image, (1920, 1080), Image.Resampling.LANCZOS,
                               centering=(0.5, 0.5))
+    if id in LOWER_DARKEN:
+        darken_lower(background, *LOWER_DARKEN[id])
     thumbnail = background.resize((512, 288), Image.Resampling.LANCZOS)
     for tag, image, quality, subsampling in [
         ('', background, 90, 0), ('-thumb', thumbnail, 85, 2),
